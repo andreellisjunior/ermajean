@@ -1,5 +1,5 @@
 import Image from "next/image";
-import NewsletterInput from "@/components/NewsletterInput";
+
 import Brand from "@/components/redesign/Brand";
 import Link from "next/link";
 import cover from "@/app/assets/marketing-material/PDF - page 1.jpg";
@@ -14,7 +14,11 @@ export default function FreeRecipes() {
     <div className="ej-public">
       <header className="ej-header">
         <Brand />
-        <Link href="/sign-in">Sign in</Link>
+        {process.env.NEXT_PUBLIC_KITCHEN_MODE === "guest" ? (
+          <Link href="/try">Plan a dinner</Link>
+        ) : (
+          <Link href="/sign-in">Sign in</Link>
+        )}
       </header>
       <main className="ej-free-recipes">
         <div>
@@ -29,7 +33,9 @@ export default function FreeRecipes() {
             sweet stuff. Traditional, gluten-free and vegan ideas to make your
             own.
           </p>
-          <NewsletterInput />
+          <a className="ej-button" href="/24-free-ai-recipes.pdf" download>
+            Download all 24 recipes (PDF) ↓
+          </a>
           <aside className="ej-download-tip">
             <Image
               src="/redesign/ermajean-portrait.png"

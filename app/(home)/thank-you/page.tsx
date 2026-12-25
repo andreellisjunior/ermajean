@@ -29,7 +29,14 @@ export default function ThankYou() {
         <a className="ej-button" href="/24-free-ai-recipes.pdf" download>
           Download the recipes (PDF) ↓
         </a>
-        <Link className="ej-button ej-outline" href="/sign-up">
+        <Link
+          className="ej-button ej-outline"
+          href={
+            process.env.NEXT_PUBLIC_KITCHEN_MODE === "guest"
+              ? "/try"
+              : "/sign-up"
+          }
+        >
           Start my recipe box →
         </Link>
         <p className="ej-completion-note">
