@@ -1,0 +1,227 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ErmaJean · Web launch review</title><style>@font-face{font-family:DM;src:url(../report-assets/DMSans.ttf)}@font-face{font-family:Fraunces;src:url(../report-assets/Fraunces.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#F7F3E8;color:#244638;font:16px/1.55 DM,sans-serif}main,header{max-width:1150px;margin:auto;padding:0 4%}header,nav,.flex{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}header{padding-block:20px}header b,h1,h2,h3,.stat{font-family:Fraunces,serif;line-height:1.11}header b{font-size:32px;letter-spacing:-1.5px}em,header span,.tag{color:#ad3f2c}.tag,header time{font-size:12px;text-transform:uppercase;font-weight:700;letter-spacing:1.1px}nav{justify-content:flex-start;gap:12px 26px;border-block:1px solid #b4bfaf;padding:13px 0;font-size:14px}a{color:#24523e;text-underline-offset:3px;font-weight:650}a:focus-visible,summary:focus-visible{outline:3px solid #B84732;outline-offset:3px}section{border-bottom:1px solid #b4bfaf;padding:38px 0}h1{font-size:clamp(39px,5vw,68px);letter-spacing:-2px;margin:14px 0}h2{font-size:clamp(29px,4vw,43px);letter-spacing:-1.3px;margin:10px 0 20px}h3{font-size:23px;margin:0 0 9px}p{margin:9px 0 15px;max-width:80ch}.hero{display:grid;grid-template-columns:1fr 225px;align-items:center;gap:24px}.hero img{width:100%;max-height:265px;object-fit:contain}.hero p{font-size:18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}article,aside,details{background:#fffdf7;padding:22px;border-radius:16px;border:1px solid #cbd3c4}article p:last-child,aside p:last-child{margin-bottom:0}aside{background:#dee6d8}aside.gold{background:#eadba7;border:none}small{display:block;color:#536757;font-size:13px;margin:6px 0}.scroll{overflow:auto;border-radius:12px;border:1px solid #c8cebf;max-height:640px;margin:18px 0}table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;background:#fffdf7}td,th{padding:13px;text-align:left;vertical-align:top;border-bottom:1px solid #dedfd4}th{position:sticky;top:0;background:#244638;color:#fff;z-index:1}td strong{white-space:nowrap;color:#a43b29}table.wide{min-width:790px}table.wide td:first-child{width:18%}table.wide td:nth-child(3){width:49%}summary{cursor:pointer;font-weight:700}details{margin:14px 0}li{margin-bottom:10px}pre,code{font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}.stat{font-size:37px}footer{padding:36px 0}section,article,details,aside{min-width:0}
+@media(max-width:690px){.hero,.grid{grid-template-columns:1fr}.hero img{display:none}section{padding:26px 0}article,aside,details{padding:15px}header b{font-size:28px}td,th{padding:10px}.scroll table{min-width:540px}}
+@media print{body{background:white;font-size:10pt}main{padding:0}nav,footer,.hero img{display:none}.hero{display:block}h1{font-size:36pt}h2{font-size:22pt}.scroll{max-height:none;overflow:visible}table,table.wide,.scroll table{min-width:0;width:100%;font-size:9pt}th{position:static;background:white;color:#244638}td,th{padding:6px}article,tr,aside{break-inside:avoid}section{padding:14px 0}.grid{display:block}article{margin:8px 0}details{display:block}details::details-content{content-visibility:visible}small{font-size:8pt}}
+</style></head><body>
+<header><b>ermajean<span>⁕</span></b><time datetime="2026-12-25">25 December 2026 · Web launch review</time></header>
+<main><nav><a href="#try">Try dinner</a><a href="#restore">Recover accounts</a><a href="#money">Generation costs</a><a href="#qa">Release checks</a></nav>
+<section class="hero"><div><div class="tag">Local preview ready · Paid launch on hold</div><h1>Start with dinner.<br><em>Save lunch, too.</em></h1><p>The redesigned web app can plan meals without an account. The public homepage loads, but the database address used by both apps no longer resolves. Keep customers on the existing domain while we locate their accounts and recipes.</p><small>Local branch codex/redesign. No deployment, cloud migration, mobile update, price change or production database write.</small></div><img src="../../public/redesign/ermajean-portrait.png" alt="ErmaJean kitchen portrait"></section>
+<section id="try"><div class="tag">Working locally · Browser storage only</div><h2>Take a favorite through the week</h2>
+<p><a href="http://127.0.0.1:49383/">View the homepage</a> or <a href="http://127.0.0.1:49383/try">open the kitchen</a> on the Mac running the preview. Start with chicken and rice. Change the actual leftovers to one serving. The plan tells you that tomorrow’s lunch is short by one.</p>
+<div class="grid"><article><h3>Bring a recipe</h3>Paste text, open a saved recipe page or JSON file, enter a recipe, or try a public link. Review the ingredients, servings and directions before saving. A <a href="https://www.budgetbytes.com/creamy-pesto-chicken-pasta/">Budget Bytes pasta recipe</a> imported with four servings. Eleven publisher sites are allowed. Page formats and access vary.</article>
+<article><h3>Shop once</h3>Planned portions drive quantities. Matching ingredients combine and keep their sources. A half cup plus 1½ cups of white rice became 2 cups in the browser test. Check the pantry and print the list. Ambiguous quantities need a human check.</article>
+<article><h3>Count what’s left</h3>Reserve lunch portions, record what actually remains and see the difference. Grocery quantities include the extra portions once. This tracks one lunch per dinner. It does not track food expiry or a freezer inventory.</article>
+<article><h3>Keep a copy</h3>The trial saves in this browser and offers a JSON download. Clearing site data can erase it. Guest plans do not sync to an account or another device. The cookbook now downloads directly without the disabled email form.</article></div></section>
+<section id="restore"><div class="tag">First priority · Find the original project</div><h2>What’s live at ermajean.com?</h2>
+<aside><strong>The public website responds with HTTP 200.</strong> The deployed web client and mobile configuration name the same Supabase host. Google and Cloudflare DNS both returned NXDOMAIN. The address failed before authentication could run. None of the seven projects in the signed-in CLI matched. This does not establish deletion or data loss.</aside>
+<ol><li>Open the <a href="https://supabase.com/dashboard/projects">Supabase dashboard</a> under the original owner. Check other organizations and paused projects. If available, preserve the database and storage separately. See <a href="https://supabase.com/docs/guides/platform/upgrading">Supabase restore guidance</a>.</li>
+<li>Prefer restoring Supabase first. Both clients depend on its users, ownership rules and database functions. Restore to an isolated environment, compare users, recipes, storage and billing identifiers, and review migration history. The existing migrations assume base tables already exist.</li>
+<li>Review <code>2026122501_meal_batches.sql</code> in staging. It adds an optional portion record, validates fields and clears stale reservations on meal changes. Test two separate accounts, cross-week lunches and mobile compatibility before updating either deployed client.</li></ol>
+<details><summary>Where Cloudflare and Lovable fit</summary><p><a href="https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/">Cloudflare Workers with OpenNext</a> is an option for hosting the Next.js app. First check compatibility with this version’s request proxy. Moving the web server alone leaves account recovery unresolved.</p><p><a href="https://docs.lovable.dev/features/cloud">Lovable Cloud</a> is a candidate for a fresh managed backend if recovery fails. Prototype authentication, file access, ownership rules, recipe saves and the mobile API before committing to a move. Neither option can recreate unavailable customer records. No new service was provisioned.</p></details></section>
+<section id="money"><div class="tag">Before checkout · Retire the $39.99 annual proposal</div><h2>Price the work each plan covers</h2><p>The existing code lists $11.99 monthly and $99 yearly. Twelve monthly payments total $143.88, so the annual discount is already 31.2%. The earlier $39.99 proposal is withdrawn. Live Stripe settings remain unverified.</p>
+<div class="grid"><article><h3>Current exposure</h3>The repository allows eight monthly recipe generations on the monthly tier and effectively unlimited generations on annual. Ten requests per hour still allows heavy use. The annual plan brings in $8.25 a month before fees and costs.</article><article><h3>Launch recommendation</h3>Keep imports, list math and leftovers deterministic. Measure recipe, nutrition, image, retry, storage and delivery costs independently. Preserve existing entitlements. Set explicit monthly allowances and a spend ceiling for new paid plans before promoting them.</article></div>
+<aside class="gold"><strong>Illustrative budget</strong> At a hypothetical 75% gross margin, $99 a year leaves about $2.06 per month for all direct costs before any adjustment for fees or refunds. Measure heavy-user costs before deciding how many images to include. No paid AI calls were needed for the guest workflow.</aside></section>
+<section id="qa"><div class="tag">Evidence · Local checks only</div><h2>What passed and what remains</h2>
+<div class="scroll"><table><thead><tr><th>Area</th><th>Result</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Build</td><td>Passed</td><td>Guest production build and typecheck without Supabase credentials. Lint had 31 warnings and zero errors. Review React effects, remaining social metadata defaults and the parent lockfile warning.</td></tr>
+<tr><td>Automated suite</td><td>24 of 24 passed</td><td>Includes a disposable PostgreSQL 17 database, ownership checks, batch validation, import and grocery calculations.</td></tr>
+<tr><td>Chrome</td><td>Passed locally</td><td>Desktop workflow, reload persistence and 375px layout checks. Guest generation returned 503, sign-in redirected to the trial and the cookbook returned 200.</td></tr>
+<tr><td>Connected kitchen</td><td>Pending</td><td>Signed-in changes are coded. Verify real login, recovery email, private saves, group checks and concurrent edits on staging. Review URL import limits across instances and test more publishers.</td></tr>
+<tr><td>Paid release</td><td>Blocked</td><td>Test checkout, refunds, webhook retries, AI quotas and actual generation costs in isolation. Verify backups and rollback before release.</td></tr></tbody></table></div>
+<details><summary>Reproduce local checks from the web repository</summary><pre>npm run typecheck
+npm run lint
+docker run --rm -d --name ej-launch-qa -e POSTGRES_HOST_AUTH_METHOD=trust --network none postgres:17
+# Wait for pg_isready before running tests.
+docker exec ej-launch-qa pg_isready
+ERMAJEAN_TEST_POSTGRES_CONTAINER=ej-launch-qa npm test
+docker stop ej-launch-qa
+NEXT_PUBLIC_KITCHEN_MODE=guest npm run build
+NEXT_PUBLIC_KITCHEN_MODE=guest npm start -- --hostname 127.0.0.1 --port 49383</pre><p>Use a clean checkout without production credentials and a fresh test container. Stop the existing preview before reusing its port. Guest mode disables account API routes, including webhooks. Keep this build separate from production.</p></details></section>
+<footer>ErmaJean ⁕ Web review · 25 December 2026<details><summary>Font licenses</summary><pre>Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+&quot;Font Software&quot; refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+&quot;Reserved Font Name&quot; refers to any names specified as such after the
+copyright statement(s).
+
+&quot;Original Version&quot; refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+&quot;Modified Version&quot; refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+&quot;Author&quot; refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+&quot;Font Software&quot; refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+&quot;Reserved Font Name&quot; refers to any names specified as such after the
+copyright statement(s).
+
+&quot;Original Version&quot; refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+&quot;Modified Version&quot; refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+&quot;Author&quot; refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</pre></details></footer></main></body></html>
