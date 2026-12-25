@@ -1,0 +1,80 @@
+.ej-tools {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+  min-width: 0;
+  color: #244638;
+  font:
+    15px/1.5 var(--font-body),
+    sans-serif;
+}
+.ej-tools label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 650;
+}
+.ej-tools input,
+.ej-tools textarea {
+  border-radius: 12px;
+  background: #fffdf7;
+  color: #244638;
+  border: 1px solid #99ab9a;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  font:
+    400 16px/1.4 var(--font-body),
+    sans-serif;
+}
+.ej-tools textarea {
+  resize: vertical;
+}
+.ej-tools [role="alert"] {
+  color: #9c3020;
+}
+.ej-tools button:not(.ej-button),
+.ej-batch > button {
+  font-weight: 700;
+  color: #973724;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 6px 0;
+  text-align: left;
+}
+.ej-batch {
+  padding: 12px 0;
+  margin-top: 10px;
+  border-top: 1px solid #cbd5c5;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ej-batch .ej-button {
+  font-size: 14px;
+  padding: 10px;
+  white-space: normal;
+}
+.ej-grocery {
+  overflow-wrap: anywhere;
+}
+.ej-grocery details {
+  font-size: 13px;
+  padding: 0 8px 10px 30px;
+}
+.ej-grocery summary {
+  cursor: pointer;
+  text-decoration: underline;
+}
+.ej-lunch {
+  padding: 14px;
+  background: #dee6d8;
+  border-radius: 16px;
+  color: #244638;
+  margin: 12px 0;
+  font-size: 15px;
+}
+.ej-tools button:focus-visible,
+.ej-batch button:focus-visible {
+  outline: 3px solid #b84732;
+  outline-offset: 3px;
+}
