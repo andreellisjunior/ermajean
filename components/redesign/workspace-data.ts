@@ -10,6 +10,7 @@ export type Profile = {
   location?: string;
 };
 export type Meal = {
+  batch?: import("@/libs/kitchen").Batch | null;
   id: string;
   date: string;
   meal_type: string;
@@ -37,10 +38,7 @@ export async function loadWorkspace(): Promise<WorkspaceData> {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     db.from("profiles").select("*").eq("id", user.id).single(),
-    db
-      .from("meal_plans")
-      .select("id,date,meal_type,recipe_id")
-      .eq("user_id", user.id),
+    db.from("meal_plans").select("*").eq("user_id", user.id),
   ]);
   const allowance = await db.rpc("generation_allowance");
   const usageCount = allowance.data?.used;

@@ -168,6 +168,26 @@ test(
       ),
       "1",
     );
+    sql(
+      readFileSync("supabase/migrations/2026122501_meal_batches.sql", "utf8"),
+    );
+    const batch = JSON.stringify({
+      portions: 4,
+      packed: 2,
+      lunch: "2026-09-22",
+      actual: null,
+    });
+    asUser(a, `update meal_plans set batch='${batch}';`);
+    assert.equal(
+      asUser(b, "select count(*) from meal_plans where batch is not null;"),
+      "0",
+    );
+    denied(a, "update meal_plans set batch='{}';");
+    denied(
+      a,
+      `update meal_plans set batch='${batch.replace("09-22", "09-20")}';`,
+    );
+    assert.equal(asUser(a, "select batch->>'packed' from meal_plans;"), "2");
     const move = asUser(
       a,
       "select id from meal_plans where date='2026-09-21';",

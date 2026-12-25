@@ -1,4 +1,6 @@
 "use client";
+import { BatchEditor, GroceryRows, ImportBox } from "./KitchenTools";
+import { balance, purchases, type Batch, type Purchase } from "@/libs/kitchen";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -173,15 +175,7 @@ export default function Workspace({
   const shopping = [
     ...weekMeals.flatMap((m) => {
       const r = data.recipes.find((r) => r.id === m.recipe_id);
-      return r
-        ? lines(r.ingredients)
-            .map((text, i) => ({
-              key: `meal:${m.id}:recipe:${r.id}:v:${(r as Recipe & { content_version?: number }).content_version ?? 1}:ingredient:${i}`,
-              text,
-              recipe: r.recipe_name,
-            }))
-            .filter((item) => !item.text.endsWith(":"))
-        : [];
+      return r ? purchases(r, m.id, m.batch ?? undefined) : [];
     }),
     ...manualShopping,
   ];
@@ -194,6 +188,17 @@ export default function Workspace({
   };
   async function saveMeal() {
     if (!slot || !choice) return;
+    if (
+      meals.some(
+        (m) =>
+          m.batch &&
+          (m.id === moveId || (m.date === slot && m.meal_type === mealType)),
+      ) &&
+      !confirm(
+        "Changing this meal will reset its portions and lunch reservation. Continue?",
+      )
+    )
+      return;
     setBusy(true);
     setMessage("");
     try {
@@ -234,7 +239,6 @@ export default function Workspace({
       }
       setSlot(null);
       setMoveId(null);
-      setChecked([]);
     } catch (e) {
       setMessage(
         e instanceof Error
@@ -246,6 +250,8 @@ export default function Workspace({
     }
   }
   async function removeMeal(m: Meal) {
+    if (m.batch && !confirm("Remove this meal and its lunch reservation?"))
+      return;
     setBusy(true);
     setMessage("");
     try {
@@ -258,7 +264,6 @@ export default function Workspace({
         if (error) throw error;
       }
       setMeals((old) => old.filter((x) => x.id !== m.id));
-      setChecked([]);
       if (!preview) router.refresh();
     } catch {
       setMessage("Could not remove this meal. Please try again.");
@@ -302,39 +307,73 @@ export default function Workspace({
       active = false;
     };
   }, [preview, data.userId, start]);
-  async function toggle(key: string) {
-    const next = !checked.includes(key);
-    const item = shopping.find((i) => i.key === key);
-    if (!item) {
-      setChecked((old) =>
-        next ? [...old, key] : old.filter((v) => v !== key),
-      );
-      return;
-    }
+  async function saveBatch(meal: Meal, batch: Batch | null) {
     if (!preview) {
       const { error } = await createClient()
-        .from("shopping_items")
-        .upsert(
-          {
-            user_id: data.userId,
-            week_start: start,
-            item_key: key,
-            label: item.text,
-            quantity: "",
-            unit: "",
-            checked: next,
-            manual: key.startsWith("manual:"),
-          },
-          { onConflict: "user_id,week_start,item_key" },
-        );
-      if (error) {
-        setMessage("That shopping check could not save. Please try again.");
-        return;
-      }
+        .from("meal_plans")
+        .update({ batch })
+        .eq("user_id", data.userId)
+        .eq("id", meal.id)
+        .eq("recipe_id", meal.recipe_id)
+        .eq("date", meal.date)
+        .select("id")
+        .single();
+      if (error) throw error;
     }
+    setMeals((old) => old.map((m) => (m.id === meal.id ? { ...m, batch } : m)));
+    if (!preview) router.refresh();
+  }
+  function toggle(key: string) {
     setChecked((old) =>
-      next ? [...new Set([...old, key])] : old.filter((v) => v !== key),
+      old.includes(key) ? old.filter((v) => v !== key) : [...old, key],
     );
+  }
+  async function changeChecks(rows: Purchase[], next: boolean) {
+    const keys = rows.map((r) => r.key);
+    try {
+      if (!preview) {
+        const client = createClient();
+        const manualKeys = new Set(manualShopping.map((item) => item.key));
+        const generated = rows.filter((r) => !manualKeys.has(r.key));
+        const existing = keys.filter((k) => manualKeys.has(k));
+        if (existing.length) {
+          const { error } = await client
+            .from("shopping_items")
+            .update({ checked: next })
+            .eq("user_id", data.userId)
+            .eq("week_start", start)
+            .eq("manual", true)
+            .in("item_key", existing);
+          if (error) throw error;
+          setChecked((old) =>
+            next
+              ? [...new Set([...old, ...existing])]
+              : old.filter((k) => !existing.includes(k)),
+          );
+        }
+        if (generated.length) {
+          const { error } = await client.from("shopping_items").upsert(
+            generated.map((r) => ({
+              user_id: data.userId,
+              week_start: start,
+              item_key: r.key,
+              label: r.text.slice(0, 2000),
+              checked: next,
+              manual: false,
+            })),
+            { onConflict: "user_id,week_start,item_key" },
+          );
+          if (error) throw error;
+        }
+      }
+      setChecked((old) =>
+        next
+          ? [...new Set([...old, ...keys])]
+          : old.filter((k) => !keys.includes(k)),
+      );
+    } catch {
+      setMessage("That shopping check could not save. Please try again.");
+    }
   }
   const shoppingPane = (
     <aside className="ej-shopping ej-panel">
@@ -348,22 +387,10 @@ export default function Workspace({
       </div>
       <h3 className="ej-list-label">Ingredients to check</h3>
       <p className="ej-muted ej-small">
-        Original quantities, listed per meal. Check your pantry first.
+        Matching ingredients combined. Check what you already have.
       </p>
       {shopping.length ? (
-        shopping.map((item) => (
-          <label className="ej-check" key={item.key}>
-            <input
-              type="checkbox"
-              checked={checked.includes(item.key)}
-              onChange={() => toggle(item.key)}
-            />
-            <span>
-              {item.text}
-              <small>{item.recipe}</small>
-            </span>
-          </label>
-        ))
+        <GroceryRows items={shopping} checked={checked} change={changeChecks} />
       ) : (
         <p className="ej-empty">
           Add a meal to your plan and its ingredients will appear here.
@@ -719,6 +746,24 @@ export default function Workspace({
             </div>
             <div className="ej-section-title">
               <p>{filtered.length} saved recipes</p>
+              {!preview && (
+                <ImportBox
+                  save={async (d) => {
+                    const res = await fetch("/api/recipes", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(d),
+                    });
+                    if (!res.ok)
+                      throw Error(
+                        "Could not save this recipe. Check your session and try again.",
+                      );
+                    const saved = await res.json();
+                    router.push("/recipes/" + saved.id);
+                    router.refresh();
+                  }}
+                />
+              )}
               {
                 <div className="ej-add-recipe">
                   <AddNewRecipe
@@ -998,6 +1043,25 @@ export default function Workspace({
                   Add meal
                 </button>
               </div>
+              {meals
+                .filter(
+                  (m) =>
+                    m.batch && m.batch.lunch >= start && m.batch.lunch <= end,
+                )
+                .map((m) => (
+                  <p className="ej-lunch" key={m.id}>
+                    Lunch · {m.batch!.lunch} ·{" "}
+                    {
+                      data.recipes.find((r) => r.id === m.recipe_id)
+                        ?.recipe_name
+                    }{" "}
+                    · {m.batch!.actual ?? m.batch!.packed} portions{" "}
+                    {balance(m.batch!) < 0
+                      ? " · Short by " + -balance(m.batch!)
+                      : ""}{" "}
+                    · From {m.date}
+                  </p>
+                ))}
               {view === "shop" ? (
                 shoppingPane
               ) : (
@@ -1025,6 +1089,13 @@ export default function Workspace({
                                 {r.total_time} · Serves {r.servings}
                               </p>
                             </Link>
+                            <BatchEditor
+                              key={meal.id + meal.date}
+                              date={date}
+                              serves={parseInt(r.servings) || 1}
+                              value={meal.batch ?? undefined}
+                              save={(b) => saveBatch(meal, b)}
+                            />
                             <div className="ej-meal-actions">
                               <button
                                 disabled={busy}
