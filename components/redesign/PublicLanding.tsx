@@ -11,6 +11,7 @@ import config from "@/config";
 import Brand from "./Brand";
 
 export default function PublicLanding() {
+  const guest = process.env.NEXT_PUBLIC_KITCHEN_MODE === "guest";
   return (
     <div className="ej-public">
       <a className="ej-skip" href="#main">
@@ -21,12 +22,16 @@ export default function PublicLanding() {
         <nav aria-label="Main navigation">
           <a href="#how-it-works">How it works</a>
           <a href="#recipe-box">Your recipe box</a>
-          <a href="#pricing">Pricing</a>
+          {!guest && <a href="#pricing">Pricing</a>}
         </nav>
         <div className="ej-header-actions">
-          <Link href="/sign-in">Sign in</Link>
-          <Link className="ej-button ej-green" href="/sign-up">
-            Get started free
+          {guest ? (
+            <Link href="/free-ai-recipes">Free cookbook</Link>
+          ) : (
+            <Link href="/sign-in">Sign in</Link>
+          )}
+          <Link className="ej-button ej-green" href="/try">
+            Try it free
           </Link>
         </div>
       </header>
@@ -58,8 +63,10 @@ export default function PublicLanding() {
               food at home.
             </p>
             <div className="ej-ingredient-preview">
-              <h3>What are we working with?</h3>
-              <div className="ej-preview-input">⌕ &nbsp; Add an ingredient</div>
+              <h3>On tonight’s menu</h3>
+              <Link className="ej-preview-input" href="/try">
+                One-pan chicken &amp; rice →
+              </Link>
               <div className="ej-chips">
                 <span>Chicken</span>
                 <span>Rice</span>
@@ -74,18 +81,19 @@ export default function PublicLanding() {
               be a <span className="ej-underline">second job.</span>
             </h1>
             <p>
-              Good food from what you’ve got.
-              <br />A little help from ErmaJean.
+              Plan tonight’s dinner and tomorrow’s lunch.
+              <br />
+              Buy only what’s missing.
             </p>
             <div className="ej-hero-actions">
-              <Link href="/sign-up" className="ej-button">
-                Find my dinner <ArrowRight size={21} />
+              <Link href="/try" className="ej-button">
+                Plan one dinner <ArrowRight size={21} />
               </Link>
               <a href="#how-it-works" className="ej-button ej-outline">
                 See how it works
               </a>
             </div>
-            <small>Start with 3 free AI recipes.</small>
+            <small>Try it in your browser. No card or account needed.</small>
           </div>
         </section>
         <section id="how-it-works" className="ej-benefits ej-section">
@@ -114,10 +122,8 @@ export default function PublicLanding() {
                   <CookingPot />
                 </span>
                 <h3>Find tonight’s dinner.</h3>
-                <p>
-                  Tell us what you have and get simple, delicious recipe ideas.
-                </p>
-                <Link href="/sign-up">
+                <p>Choose a favorite or bring a recipe of your own.</p>
+                <Link href="/try">
                   Let’s make dinner <ArrowRight size={18} />
                 </Link>
               </div>
@@ -146,7 +152,7 @@ export default function PublicLanding() {
                   Save recipes you love and find them anytime in your recipe
                   box.
                 </p>
-                <Link href="/sign-up">
+                <Link href="/try">
                   Build your recipe box <ArrowRight size={18} />
                 </Link>
               </div>
@@ -180,7 +186,7 @@ export default function PublicLanding() {
                   Turn recipes into a grocery list and set up your week (without
                   the overthinking).
                 </p>
-                <Link href="/sign-up">
+                <Link href="/try">
                   Make room for dinner <ArrowRight size={18} />
                 </Link>
               </div>
@@ -202,54 +208,56 @@ export default function PublicLanding() {
               for real life.
             </p>
           </div>
-          <Link href="/sign-up" className="ej-button">
-            Get started free <ArrowRight size={20} />
+          <Link href="/try" className="ej-button">
+            Try it free <ArrowRight size={20} />
           </Link>
         </aside>
-        <section id="pricing" className="ej-pricing ej-section">
-          <span className="ej-eyebrow">A LITTLE HELP IN YOUR CORNER</span>
-          <h2>Start small. Stay for dinner.</h2>
-          <p>Make a little more room in your evening.</p>
-          <div className="ej-price-grid">
-            {config.stripe.plans.map((plan) => (
-              <article
-                key={plan.name}
-                className={plan.isFeatured ? "ej-price featured" : "ej-price"}
-              >
-                <span className="ej-eyebrow">
-                  {plan.name === "Yearly" ? "YEARLY · BEST VALUE" : plan.name}
-                </span>
-                <h3>
-                  ${plan.price}
-                  <small>
-                    {plan.name === "Free"
-                      ? " to start"
-                      : plan.name === "Yearly"
-                        ? " / year"
-                        : " / month"}
-                  </small>
-                </h3>
-                <ul>
-                  {plan.features.map((feature) => (
-                    <li key={feature.name}>
-                      <Check size={17} />
-                      {feature.name}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  className={`ej-button ${plan.isFeatured ? "" : "ej-green"}`}
-                  href="/sign-up"
+        {!guest && (
+          <section id="pricing" className="ej-pricing ej-section">
+            <span className="ej-eyebrow">A LITTLE HELP IN YOUR CORNER</span>
+            <h2>Start small. Stay for dinner.</h2>
+            <p>Make a little more room in your evening.</p>
+            <div className="ej-price-grid">
+              {config.stripe.plans.map((plan) => (
+                <article
+                  key={plan.name}
+                  className={plan.isFeatured ? "ej-price featured" : "ej-price"}
                 >
-                  {plan.price === 0
-                    ? "Get started free"
-                    : `Get started with ${plan.name.toLowerCase()}`}
-                  <ArrowRight size={18} />
-                </Link>
-              </article>
-            ))}
-          </div>
-        </section>
+                  <span className="ej-eyebrow">
+                    {plan.name === "Yearly" ? "YEARLY · BEST VALUE" : plan.name}
+                  </span>
+                  <h3>
+                    ${plan.price}
+                    <small>
+                      {plan.name === "Free"
+                        ? " to start"
+                        : plan.name === "Yearly"
+                          ? " / year"
+                          : " / month"}
+                    </small>
+                  </h3>
+                  <ul>
+                    {plan.features.map((feature) => (
+                      <li key={feature.name}>
+                        <Check size={17} />
+                        {feature.name}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    className={`ej-button ${plan.isFeatured ? "" : "ej-green"}`}
+                    href="/sign-up"
+                  >
+                    {plan.price === 0
+                      ? "Try it free"
+                      : `Get started with ${plan.name.toLowerCase()}`}
+                    <ArrowRight size={18} />
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
       <footer className="ej-footer">
         <Brand />
@@ -257,7 +265,11 @@ export default function PublicLanding() {
         <nav aria-label="Footer">
           <Link href="/privacy-policy">Privacy</Link>
           <Link href="/tos">Terms</Link>
-          <Link href="/sign-in">Sign in</Link>
+          {guest ? (
+            <Link href="/free-ai-recipes">Free cookbook</Link>
+          ) : (
+            <Link href="/sign-in">Sign in</Link>
+          )}
         </nav>
       </footer>
     </div>

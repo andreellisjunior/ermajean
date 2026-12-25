@@ -7,7 +7,13 @@ export default function WorkspaceProviders({
   children: React.ReactNode;
 }) {
   const path = usePathname();
-  return path.startsWith("/design-preview/") ? (
+  if (
+    process.env.NEXT_PUBLIC_KITCHEN_MODE === "guest" &&
+    path !== "/try" &&
+    !path.startsWith("/design-preview/")
+  )
+    return null;
+  return path === "/try" || path.startsWith("/design-preview/") ? (
     <>{children}</>
   ) : (
     <UpgradeModalProvider>{children}</UpgradeModalProvider>
