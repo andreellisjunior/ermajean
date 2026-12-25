@@ -1,12 +1,14 @@
-import { DM_Sans, Fraunces } from "next/font/google";
+import localFont from "next/font/local";
 
-export const bodyFont = DM_Sans({
-  subsets: ["latin"],
+export const bodyFont = localFont({
+  src: "../docs/report-assets/DMSans.ttf",
+  weight: "100 1000",
   variable: "--font-body",
   display: "swap",
 });
-export const displayFont = Fraunces({
-  subsets: ["latin"],
+export const displayFont = localFont({
+  src: "../docs/report-assets/Fraunces.ttf",
+  weight: "100 900",
   variable: "--font-display",
   display: "swap",
 });

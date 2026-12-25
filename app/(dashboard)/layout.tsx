@@ -5,6 +5,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "../globals.css";
 import "@/components/redesign/workspace.css";
+export const metadata = { metadataBase: new URL("https://ermajean.com") };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={brandFonts}>

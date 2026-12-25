@@ -10,6 +10,7 @@ export const viewport = {
   initialScale: 1,
 };
 export const metadata = {
+  metadataBase: new URL("https://ermajean.com"),
   title: "ErmaJean — Good food. Real life.",
   description:
     "Dinner shouldn’t be a second job. Turn what you have into dinner, save your keepers, and plan your week with ErmaJean.",
