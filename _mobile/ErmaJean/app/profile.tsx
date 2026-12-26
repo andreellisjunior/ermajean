@@ -22,6 +22,12 @@ import { request } from "@/kitchen/bridge";
 import { Chip, Row, Input } from "@/kitchen/ui";
 import Subscription from "@/kitchen/Subscription";
 type Usage = {
+  intro?: {
+    ends: string | null;
+    breakfast: number;
+    lunch: number;
+    dinner: number;
+  };
   period?: "month" | "day";
   billing?: boolean;
   plan: string;
@@ -352,6 +358,17 @@ export default function Profile() {
                     (usage.photoReady ? "ready" : "offline")
                   : "Kitchen service offline. Manual recipes and planning still work."}
               </Text>
+              {usage?.intro && (
+                <Text style={S.body}>
+                  Free planning week ·{" "}
+                  {usage.intro.ends
+                    ? "Ends " + new Date(usage.intro.ends).toLocaleString()
+                    : "Starts with your first plan"}{" "}
+                  · Sets of seven left by meal → Breakfast{" "}
+                  {usage.intro.breakfast}, lunch {usage.intro.lunch}, dinner{" "}
+                  {usage.intro.dinner}. No automatic renewal.
+                </Text>
+              )}
               <Subscription
                 plan={usage?.plan}
                 billing={usage?.billing}

@@ -1,6 +1,6 @@
 import { Expression } from "@/components/redesign/ErmaJean";
 import { Marker, Rays } from "@/components/redesign/marks";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { View, Text, Alert, Switch, Keyboard } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Picker from "expo-image-picker";
@@ -80,12 +80,18 @@ function Create() {
   const remaining = leftovers(state, today()).filter(
     (l) => !home.used.includes(l.key),
   );
+  const slots = ["breakfast", "lunch", "dinner"] as const;
+  const [slot, setSlot] = useState<(typeof slots)[number]>("dinner");
+  const [sets, setSets] = useState<Card[][]>([]);
   const included = cards
     .map((_, i) => i)
     .filter(
       (i) =>
         cards.length === 1 ||
-        (!skip.includes(i) && !state.plan.some((d) => d.date === days[i])),
+        (!skip.includes(i) &&
+          !state.plan.some(
+            (d) => (d.slot ?? "dinner") === slot && d.date === days[i],
+          )),
     );
   async function run(fn: () => Promise<void>) {
     if (busy) return;
@@ -142,7 +148,32 @@ function Create() {
       edit([importRecipe(text)]);
     }
   }
-  async function generate() {
+  const weekly = tab === 4;
+  const [access, accessSet] = useState<{
+    mealSlots?: boolean;
+    intro?: unknown;
+  }>();
+  useEffect(() => {
+    if (!weekly) return;
+    let active = true;
+    void request<{ mealSlots?: boolean; intro?: unknown }>({ action: "usage" })
+      .then((value) => {
+        if (active) {
+          accessSet(value);
+          if (!value.mealSlots) setSlot("dinner");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          accessSet(undefined);
+          setSlot("dinner");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [weekly]);
+  async function generate(alternate = false) {
     const week = tab === 4;
     const portion = remaining.find((v) => v.key === remnant);
     const result = await request<{
@@ -151,6 +182,7 @@ function Create() {
       fallback?: boolean;
     }>({
       action: "draft",
+      slot: access?.mealSlots ? slot : "dinner",
       week,
       brief: briefFor(
         tab === 1 ? { ...home, people: serves } : home,
@@ -159,16 +191,25 @@ function Create() {
           ? [...ingredients, notes, ...prefs, time + " minutes maximum"]
               .filter(Boolean)
               .join(", ")
-          : notes,
+          : alternate
+            ? notes +
+              " Avoid these earlier options: " +
+              sets
+                .flat()
+                .map((r) => r.recipe_name.slice(0, 45))
+                .join(", ")
+            : notes,
         portion
           ? portion.label + " " + portion.ingredients.slice(0, 900)
           : notes,
       ),
     });
     if (week && result.dinners?.length !== 7)
-      throw Error("Incomplete week. No dinners saved.");
+      throw Error("Incomplete week. No meals saved.");
     const list = week ? result.dinners! : [result.draft];
     list.forEach(reviewed);
+    if (week) setSets(alternate ? [...sets, list] : [list]);
+    if (alternate) return;
     omit([]);
     edit(list);
     toggle(!week);
@@ -190,9 +231,13 @@ function Create() {
           ? [
               ...k.plan,
               ...meals.flatMap((m, i) =>
-                k.plan.some((v) => v.date === days[included[i]])
+                k.plan.some(
+                  (v) =>
+                    (v.slot ?? "dinner") === slot &&
+                    v.date === days[included[i]],
+                )
                   ? []
-                  : [{ id: m.id, date: days[included[i]] }],
+                  : [{ id: m.id, slot, date: days[included[i]] }],
               ),
             ]
           : k.plan,
@@ -261,16 +306,27 @@ function Create() {
           <Text style={S.body}>
             {msg} Review ingredients, allergens and steps before cooking.{" "}
             {cards.length > 1
-              ? "Choose dinners to save. Already planned nights are skipped."
+              ? "Choose meals to save. Existing meals are skipped."
               : ""}
           </Text>
+          {cards.length > 1 && sets.length < 3 && (
+            <Action
+              secondary
+              disabled={busy}
+              label={"Try seven more " + slot + " ideas · 7 credits"}
+              onPress={() => run(() => generate(true))}
+            />
+          )}
           {cards.map((card, i) => (
             <View key={i} style={S.card}>
               {cards.length > 1 && (
                 <Row>
                   <Switch
                     accessibilityLabel={"Include " + days[i]}
-                    disabled={state.plan.some((d) => d.date === days[i])}
+                    disabled={state.plan.some(
+                      (d) =>
+                        (d.slot ?? "dinner") === slot && d.date === days[i],
+                    )}
                     value={included.includes(i)}
                     onValueChange={(v) =>
                       omit(v ? skip.filter((j) => j !== i) : [...skip, i])
@@ -278,12 +334,28 @@ function Create() {
                   />
                   <Text style={S.small}>
                     {days[i]}{" "}
-                    {state.plan.some((d) => d.date === days[i])
+                    {state.plan.some(
+                      (d) =>
+                        (d.slot ?? "dinner") === slot && d.date === days[i],
+                    )
                       ? "· planned"
                       : ""}
                   </Text>
                 </Row>
               )}
+              {cards.length > 1 &&
+                included.includes(i) &&
+                sets.length > 1 &&
+                sets.map((row, n) => (
+                  <Chip
+                    key={n}
+                    label={row[i].recipe_name}
+                    active={row[i].recipe_name === card.recipe_name}
+                    onPress={() =>
+                      edit(cards.map((v, j) => (i === j ? row[i] : v)))
+                    }
+                  />
+                ))}
               {included.includes(i) ? (
                 (
                   [
@@ -524,6 +596,28 @@ function Create() {
                     onPress={() => choose(l.key)}
                   />
                 ))}
+              {tab === 4 && (
+                <>
+                  {access?.mealSlots && (
+                    <Row>
+                      {slots.map((s) => (
+                        <Chip
+                          key={s}
+                          label={s}
+                          active={slot === s}
+                          onPress={() => setSlot(s)}
+                        />
+                      ))}
+                    </Row>
+                  )}
+                  <Text style={S.body}>
+                    {access?.intro
+                      ? "Your free week starts with your first plan. Try up to three sets per meal type. No card or automatic renewal."
+                      : "Each set uses seven recipe credits."}{" "}
+                    No photos generated.
+                  </Text>
+                </>
+              )}
               <Input
                 label={"Requests, ingredients or constraints"}
                 lines
@@ -533,12 +627,10 @@ function Create() {
               <Text style={S.small}>
                 For {home.people} · {home.skill} ·{" "}
                 {home.allergies || "No allergies specified"}
-                {tab === 4
-                  ? " · Seven dinners with overlapping ingredients"
-                  : ""}
+                {tab === 4 ? " · Seven meals with overlapping ingredients" : ""}
               </Text>
               <Action
-                label={tab === 4 ? "Draft seven dinners" : "Draft recipe"}
+                label={tab === 4 ? "Draft seven meals" : "Draft recipe"}
                 disabled={busy}
                 onPress={() => run(generate)}
               />
