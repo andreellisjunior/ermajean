@@ -1,3 +1,6 @@
+import { supabase, configured } from "@/libs/supabase";
+import { randomUUID } from "expo-crypto";
+import { billingFor } from "./offers";
 import { Platform } from "react-native";
 import type { Meal } from "./offline";
 import { sourcePhoto } from "./recipe-import";
@@ -7,24 +10,54 @@ export async function request<T>(
   body: unknown,
   path = "local-kitchen",
 ): Promise<T> {
-  if (!__DEV__) throw Error("The hosted kitchen service is not configured.");
-  const origin = "http://127.0.0.1:49431";
+  const local = __DEV__ && process.env.EXPO_PUBLIC_LOCAL_KITCHEN === "enabled";
+  const origin = local
+    ? "http://127.0.0.1:49431"
+    : "https://ermajean.lovable.app";
+  const session =
+    !local && configured && path === "local-kitchen"
+      ? (await supabase.auth.getSession()).data.session
+      : null;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (local) headers.Origin = origin;
+  else if (path === "local-kitchen") {
+    if (!session) throw Error("Sign in to use ErmaJean’s recipe tools.");
+    headers.Authorization = "Bearer " + session.access_token;
+    headers["Idempotency-Key"] = randomUUID();
+    path = "public/kitchen";
+  } else if (path !== "recipe-import") throw Error("Unknown kitchen tool.");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120000);
   try {
     const res = await fetch(origin + "/api/" + path, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Origin: origin },
+      headers,
+      redirect: "error",
       body: JSON.stringify(body),
       signal: controller.signal,
     });
     const data = await res.json();
+    if (
+      session &&
+      res.status === 429 &&
+      [
+        "recipe_limit_reached",
+        "image_limit_reached",
+        "weekly_meal_plan",
+      ].includes(data.placement)
+    ) {
+      await billingFor(session.user.id)
+        ?.present(data.placement)
+        .catch(() => {});
+    }
     if (!res.ok) throw Error(data.error || "Kitchen service unavailable.");
     return data;
   } catch (e) {
     if (e instanceof TypeError)
       throw Error(
-        "Connect the local kitchen server on port 49431. You can still enter a recipe by hand.",
+        "Kitchen service unavailable. You can still enter a recipe by hand.",
       );
     throw e;
   } finally {
@@ -57,7 +90,8 @@ export function photoJob(dish: Meal, owner: string, create: boolean) {
 }
 async function performJob(dish: Meal, owner: string, create: boolean) {
   const marker = "ej-photo:" + owner + ":" + dish.id;
-  if (!create && !(await AsyncStorage.getItem(marker))) return;
+  if (!create && owner === "guest" && !(await AsyncStorage.getItem(marker)))
+    return;
   if (create) await AsyncStorage.setItem(marker, "pending");
   for (let i = 0; i < 50; i++) {
     const result = await request<{
