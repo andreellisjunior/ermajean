@@ -1,3 +1,4 @@
+import { Expression } from "@/components/redesign/ErmaJean";
 import { useState } from "react";
 import { Text, View, Pressable, Share, Alert } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
@@ -16,7 +17,7 @@ import { Sheet } from "@/components/redesign/sheet";
 import { useBox } from "@/kitchen/provider";
 import { purchases, pantryGroups, aisle } from "@/kitchen/kitchen";
 import { today, Row, Chip, Input } from "@/kitchen/ui";
-import { Bust, CheckBox, minor } from "@/kitchen/visual";
+import { CheckBox, minor } from "@/kitchen/visual";
 import { datesFrom } from "@/kitchen/household";
 const aisles: Record<string, typeof Leaf> = {
   Produce: Leaf,
@@ -152,7 +153,10 @@ export default function Shop() {
     >
       <Title>Check the fridge{"\n"}first, boss.</Title>
       <View style={S.row}>
-        <Bust size={64} />
+        <Expression
+          pose={groups.length && !needed.length ? "proud" : "shopping"}
+          size={70}
+        />
         <Text style={[S.body, { flex: 1 }]}>
           You might have dinner halfway handled.
         </Text>

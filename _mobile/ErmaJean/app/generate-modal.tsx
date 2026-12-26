@@ -1,3 +1,4 @@
+import { Expression } from "@/components/redesign/ErmaJean";
 import { Marker, Rays } from "@/components/redesign/marks";
 import { useState } from "react";
 import { View, Text, Alert, Switch, Keyboard } from "react-native";
@@ -9,7 +10,7 @@ import { isValid, parseISO } from "date-fns";
 import { randomUUID } from "expo-crypto";
 import { Page, Title, S, Action, Field } from "@/components/redesign/ui";
 import { Sheet } from "@/components/redesign/sheet";
-import { Stepper, minor, Bust, spread } from "@/kitchen/visual";
+import { Stepper, minor, spread } from "@/kitchen/visual";
 import { Chip, Row, Input, today } from "@/kitchen/ui";
 import { useBox } from "@/kitchen/provider";
 import { briefFor, modes, datesFrom, leftovers } from "@/kitchen/household";
@@ -416,7 +417,10 @@ function Create() {
                   { backgroundColor: "#F6F0E2", padding: 10, borderRadius: 18 },
                 ]}
               >
-                <Bust size={68} />
+                <Expression
+                  pose={busy ? "thinking" : "ingredients"}
+                  size={80}
+                />
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row" }}>
                     <Marker>

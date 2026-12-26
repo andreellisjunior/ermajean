@@ -1,3 +1,4 @@
+import { ErmaJean, Expression } from "@/components/redesign/ErmaJean";
 import { PantryArt, Rays, handwritten } from "@/components/redesign/marks";
 import { Text, View, Pressable, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
@@ -15,21 +16,11 @@ import { S, C } from "@/components/redesign/ui";
 import { useBox } from "./provider";
 import { artwork } from "./bridge";
 import type { Meal } from "./offline";
-export const chef = require("@/assets/redesign/ermajean.png");
-export const portrait = require("@/assets/redesign/ermajean-portrait.png");
 export const rice = require("@/assets/redesign/chicken-rice.png");
 export const viewRecipe = (id: string) =>
   router.push({ pathname: "/recipe/[id]", params: { id } });
 export const spread = { ...S.row, justifyContent: "space-between" as const };
 export const minor = { ...S.heading, fontSize: 19, lineHeight: 23 };
-export function Bust({ size = 56 }) {
-  return (
-    <Image
-      source={portrait}
-      style={{ height: size, width: size, borderRadius: size / 2 }}
-    />
-  );
-}
 export function Ribbon({
   children,
   large = false,
@@ -80,25 +71,23 @@ export function Ribbon({
             — ErmaJean ♡
           </Text>
         </View>
-        <View style={{ alignSelf: "flex-end", marginTop: -15 }}>
-          <Image
-            source={chef}
-            contentFit="contain"
-            contentPosition="bottom"
-            style={{
-              width: 104,
-              height: 124,
-              transform: [{ scaleX: reverse ? -1 : 1 }],
-            }}
-          />
+        <View
+          style={{
+            alignSelf: "flex-end",
+            width: "41%",
+            aspectRatio: reverse ? 174 / 153 : 163 / 129,
+            marginTop: -12,
+          }}
+        >
+          <ErmaJean pose={reverse ? "profile" : "plan"} />
           <View
             style={{
               position: "absolute",
-              top: 25,
-              [reverse ? "right" : "left"]: -8,
+              top: 23,
+              [reverse ? "right" : "left"]: 0,
             }}
           >
-            <Rays flip={!reverse} size={22} color={C.green} />
+            <Rays flip={!reverse} size={21} color={C.green} />
           </View>
         </View>
       </View>
@@ -115,7 +104,7 @@ export function Ribbon({
         },
       ]}
     >
-      <Bust size={sage ? 58 : 49} />
+      <Expression pose={sage ? "tip" : "ready"} size={sage ? 64 : 54} />
       <View style={{ flex: 1 }}>
         {sage && <Text style={minor}>ErmaJean’s tip</Text>}
         <Text

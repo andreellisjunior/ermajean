@@ -1,3 +1,4 @@
+import { ErmaJean } from "@/components/redesign/ErmaJean";
 import {
   Basil,
   Bubble,
@@ -13,7 +14,7 @@ import { Image } from "expo-image";
 import Storage from "@react-native-async-storage/async-storage";
 import { S, C, Action, Logo } from "@/components/redesign/ui";
 import { useBox } from "@/kitchen/provider";
-import { chef, rice } from "@/kitchen/visual";
+import { rice } from "@/kitchen/visual";
 export default function Index() {
   const { owner } = useBox(),
     [seen, set] = useState<boolean>();
@@ -41,18 +42,17 @@ export default function Index() {
           <Logo />
         </View>
         <View style={{ flex: 1, overflow: "hidden" }}>
-          <Image
-            source={chef}
+          <View
             style={{
               position: "absolute",
-              right: "-7%",
-              bottom: "28%",
-              width: "71%",
+              right: 0,
+              bottom: "30%",
+              width: "64%",
               height: "65%",
             }}
-            contentFit="contain"
-            contentPosition="bottom"
-          />
+          >
+            <ErmaJean pose="welcome" />
+          </View>
           <View style={{ paddingLeft: 22, paddingTop: 14 }}>
             <Text
               maxFontSizeMultiplier={1.1}

@@ -1,3 +1,4 @@
+import { ErmaJean } from "@/components/redesign/ErmaJean";
 import { FoodIcon, Rays, Marker } from "@/components/redesign/marks";
 import { stepFoods } from "@/kitchen/ingredients";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -12,9 +13,9 @@ import {
 import Storage from "@react-native-async-storage/async-storage";
 import { Page, Title, S, Action, C } from "@/components/redesign/ui";
 import { useBox } from "@/kitchen/provider";
-import { Image } from "expo-image";
+
 import { Sheet } from "@/components/redesign/sheet";
-import { chef, spread } from "@/kitchen/visual";
+import { spread } from "@/kitchen/visual";
 import { linesOf, scaledLines } from "@/kitchen/kitchen";
 import { Chip, Row, Input } from "@/kitchen/ui";
 import { schedule, cancel } from "@/kitchen/reminders";
@@ -251,12 +252,9 @@ export default function Cook() {
         <View style={{ position: "absolute", right: "32%", top: 20 }}>
           <Rays flip color={C.green} size={23} />
         </View>
-        <Image
-          source={chef}
-          style={{ width: "34%", height: 167, alignSelf: "flex-end" }}
-          contentFit="contain"
-          contentPosition="bottom"
-        />
+        <View style={{ width: "39%", height: 174, alignSelf: "flex-end" }}>
+          <ErmaJean pose="cook" />
+        </View>
       </View>
       <Text
         style={[

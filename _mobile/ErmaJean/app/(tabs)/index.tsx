@@ -1,11 +1,12 @@
+import { ErmaJean } from "@/components/redesign/ErmaJean";
 import { Shout, Swipe, Rays } from "@/components/redesign/marks";
 import { View, Text, Pressable, useWindowDimensions } from "react-native";
-import { Image } from "expo-image";
+
 import { router } from "expo-router";
 import { Page, Title, S, C, Action } from "@/components/redesign/ui";
 import { useBox } from "@/kitchen/provider";
 import { today } from "@/kitchen/ui";
-import { chef, DishImage, minor, spread, viewRecipe } from "@/kitchen/visual";
+import { DishImage, minor, spread, viewRecipe } from "@/kitchen/visual";
 export default function Kitchen() {
   const { state, status, conflict } = useBox();
   const { width, fontScale } = useWindowDimensions();
@@ -30,18 +31,17 @@ export default function Kitchen() {
         <View style={{ position: "absolute", right: "36%", top: 2 }}>
           <Rays color="#638A55" flip size={20} />
         </View>
-        <Image
-          source={chef}
+        <View
           style={{
             position: "absolute",
-            width: "39%",
-            height: 169,
+            width: "42%",
+            height: 182,
             right: 0,
             bottom: 0,
           }}
-          contentFit="contain"
-          contentPosition="bottom"
-        />
+        >
+          <ErmaJean pose="kitchen" />
+        </View>
         <View style={{ width: "62%", gap: 10 }}>
           <Text style={minor}>Got a few ingredients? I’ve got ideas.</Text>
           <Action
