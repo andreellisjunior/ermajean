@@ -109,7 +109,6 @@
           "speechRecognitionPermission": "Recognize commands like next, back and repeat while you cook."
         }
       ],
-      "expo-iap",
       [
         "expo-image-picker",
         {

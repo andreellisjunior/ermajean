@@ -1,3 +1,4 @@
+import Membership from "./Membership";
 import { prune } from "./reminders";
 import React, {
   createContext,
@@ -46,9 +47,12 @@ export function KitchenProvider({ children }: { children: React.ReactNode }) {
       </Page>
     );
   return (
-    <Storage key={user} owner={user}>
-      {children}
-    </Storage>
+    <>
+      <Membership owner={user} />
+      <Storage key={user} owner={user}>
+        {children}
+      </Storage>
+    </>
   );
 }
 function Storage({

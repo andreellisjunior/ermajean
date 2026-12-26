@@ -22,6 +22,8 @@ import { request } from "@/kitchen/bridge";
 import { Chip, Row, Input } from "@/kitchen/ui";
 import Subscription from "@/kitchen/Subscription";
 type Usage = {
+  period?: "month" | "day";
+  billing?: boolean;
   plan: string;
   limits: { recipe: number; image: number };
   used: { recipe: number; image: number };
@@ -36,6 +38,11 @@ export default function Profile() {
       .then(set)
       .catch(() => {});
   }, []);
+  async function refreshPlan() {
+    const current = await request<Usage>({ action: "usage" });
+    set(current);
+    return current.plan;
+  }
   async function backup() {
     const file = new File(Paths.cache, "ermajean-kitchen.json");
     try {
@@ -192,7 +199,7 @@ export default function Profile() {
             <Icon size={21} color={C.ink} />
             <Text style={[S.body, { flex: 1 }]}>{text}</Text>
             {text === "Subscription" && usage && (
-              <Text style={S.small}>{usage.plan} · local</Text>
+              <Text style={S.small}>{usage.plan}</Text>
             )}
             <ChevronRight size={19} color={C.ink} />
           </Pressable>
@@ -329,7 +336,9 @@ export default function Profile() {
               <Text style={S.body}>
                 {usage
                   ? usage.plan +
-                    " · Today (UTC)\n" +
+                    (usage.period === "month"
+                      ? " · This month (UTC)\n"
+                      : " · Today (UTC)\n") +
                     usage.used.recipe +
                     "/" +
                     usage.limits.recipe +
@@ -343,7 +352,11 @@ export default function Profile() {
                     (usage.photoReady ? "ready" : "offline")
                   : "Kitchen service offline. Manual recipes and planning still work."}
               </Text>
-              <Subscription />
+              <Subscription
+                plan={usage?.plan}
+                billing={usage?.billing}
+                refresh={refreshPlan}
+              />
             </View>
           </>
         )}
