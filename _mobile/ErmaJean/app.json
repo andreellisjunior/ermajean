@@ -9,6 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
+      "appleTeamId": "NY7V8HA988",
       "associatedDomains": [
         "applinks:ermajean.com",
         "applinks:www.ermajean.com"
