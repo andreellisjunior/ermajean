@@ -12,7 +12,14 @@ const batch = z.object({
 });
 const data = z.object({
   book: z.array(recipeSchema.extend({ id })),
-  plan: z.array(z.object({ id, date: z.iso.date(), batch: batch.optional() })),
+  plan: z.array(
+    z.object({
+      id,
+      date: z.iso.date(),
+      slot: z.enum(["breakfast", "lunch", "dinner"]).optional(),
+      batch: batch.optional(),
+    }),
+  ),
   checked: z.array(z.string().min(1).max(300)),
 });
 const remote = data.extend({
@@ -22,12 +29,15 @@ const remote = data.extend({
 export type Kitchen = z.infer<typeof data> & { selected: string };
 export type Dish = Kitchen["plan"][number];
 export const guestKey = "ej-trial-v1";
+export function mealKey(m: Dish) {
+  return m.slot && m.slot !== "dinner" ? m.date + ":" + m.slot : m.date;
+}
 export function clean(state: Kitchen) {
   const ids = new Map(state.book.map((r) => [r.id, r]));
   if (
     !ids.size ||
     ids.size !== state.book.length ||
-    new Set(state.plan.map((m) => m.date)).size !== state.plan.length
+    new Set(state.plan.map(mealKey)).size !== state.plan.length
   )
     throw Error("Invalid kitchen");
   const keys = new Set(
@@ -35,7 +45,7 @@ export function clean(state: Kitchen) {
       const r = ids.get(m.id);
       if (!r || (m.batch && m.batch.lunch <= m.date))
         throw Error("Check your plan dates and recipes.");
-      return purchases(r, m.date, m.batch).map((p) => p.key);
+      return purchases(r, mealKey(m), m.batch).map((p) => p.key);
     }),
   );
   return {
@@ -75,7 +85,9 @@ export async function loadKitchen(
   owner: string,
   selected: string,
 ) {
-  const { data, error } = await db.rpc("read_kitchen");
+  const result = await db.rpc("read_meals");
+  const legacy = result.error?.code === "PGRST202";
+  const { data, error } = legacy ? await db.rpc("read_kitchen") : result;
   if (error) throw error;
-  return unpack(data, owner, selected);
+  return { ...unpack(data, owner, selected), legacy };
 }

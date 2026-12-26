@@ -47,30 +47,32 @@ export async function schedule(id: string, date: Date, body: string) {
   }
 }
 export function alarms(owner: string, plan: Dish[]) {
-  return plan.flatMap((d) => [
-    {
-      id: "dinner:" + owner + ":" + d.date + ":" + d.id,
-      date: new Date(d.date + "T17:00:00"),
-      body: "Time to get dinner started.",
-    },
-    ...(d.batch && d.batch.actual !== 0
-      ? [
-          {
-            id:
-              "lunch:" +
-              owner +
-              ":" +
-              d.date +
-              ":" +
-              d.id +
-              ":" +
-              d.batch.lunch,
-            date: new Date(d.batch.lunch + "T08:00:00"),
-            body: "Remember your packed lunch.",
-          },
-        ]
-      : []),
-  ]);
+  return plan
+    .filter((d) => !d.slot || d.slot === "dinner")
+    .flatMap((d) => [
+      {
+        id: "dinner:" + owner + ":" + d.date + ":" + d.id,
+        date: new Date(d.date + "T17:00:00"),
+        body: "Time to get dinner started.",
+      },
+      ...(d.batch && d.batch.actual !== 0
+        ? [
+            {
+              id:
+                "lunch:" +
+                owner +
+                ":" +
+                d.date +
+                ":" +
+                d.id +
+                ":" +
+                d.batch.lunch,
+              date: new Date(d.batch.lunch + "T08:00:00"),
+              body: "Remember your packed lunch.",
+            },
+          ]
+        : []),
+    ]);
 }
 export async function prune(owner: string, plan: Dish[]) {
   if (Platform.OS === "web") return;

@@ -100,11 +100,19 @@ function Storage({
         let next = remote.state;
         if (before.dirty) {
           next = combine(before.base, before.state, remote.state, choice);
-          const { error } = await supabase.rpc("save_kitchen", {
-            owner_id: owner,
-            expected_revision: remote.revision,
-            ...changes(next, remote.savedIds),
-          });
+          if (
+            remote.legacy &&
+            next.plan.some((m) => m.slot && m.slot !== "dinner")
+          )
+            throw Error("Meal sync needs an update.");
+          const { error } = await supabase.rpc(
+            remote.legacy ? "save_kitchen" : "save_meals",
+            {
+              owner_id: owner,
+              expected_revision: remote.revision,
+              ...changes(next, remote.savedIds),
+            },
+          );
           if (error) throw error;
         }
         if (!alive.current || current.current !== before) return;

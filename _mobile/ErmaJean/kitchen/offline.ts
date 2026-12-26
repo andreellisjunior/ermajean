@@ -1,4 +1,4 @@
-import { clean, type Kitchen } from "./sync";
+import { mealKey, clean, type Kitchen } from "./sync";
 import { recipes } from "./examples";
 export const empty: Kitchen = {
   book: recipes,
@@ -16,9 +16,9 @@ export function combine(
   resolve?: "device" | "cloud",
 ) {
   const dates = new Set(
-    [...base.plan, ...local.plan, ...remote.plan].map((m) => m.date),
+    [...base.plan, ...local.plan, ...remote.plan].map(mealKey),
   );
-  const get = (v: Kitchen, d: string) => v.plan.find((m) => m.date === d);
+  const get = (v: Kitchen, d: string) => v.plan.find((m) => mealKey(m) === d);
   const equal = (a: ReturnType<typeof get>, b: ReturnType<typeof get>) =>
     a?.id === b?.id &&
     a?.batch?.packed === b?.batch?.packed &&

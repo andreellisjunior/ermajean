@@ -11,7 +11,11 @@ export default function Kitchen() {
   const { state, status, conflict } = useBox();
   const { width, fontScale } = useWindowDimensions();
   const tonight = state.book.find(
-      (r) => r.id === state.plan.find((p) => p.date === today())?.id,
+      (r) =>
+        r.id ===
+        state.plan.find(
+          (p) => (p.slot ?? "dinner") === "dinner" && p.date === today(),
+        )?.id,
     ),
     hero = tonight ?? state.book[0];
   return (

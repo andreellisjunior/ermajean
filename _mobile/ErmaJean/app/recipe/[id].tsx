@@ -241,13 +241,18 @@ export default function Recipe() {
       <Sheet visible={plan} title="Choose a dinner" onClose={() => show(false)}>
         <Row>
           {datesFrom(today()).map((date) => {
-            const old = state.plan.find((p) => p.date === date);
+            const old = state.plan.find(
+              (p) => (p.slot ?? "dinner") === "dinner" && p.date === date,
+            );
             const add = async () => {
               if (
                 await save((k) => ({
                   ...k,
                   plan: [
-                    ...k.plan.filter((m) => m.date !== date),
+                    ...k.plan.filter(
+                      (m) =>
+                        (m.slot ?? "dinner") !== "dinner" || m.date !== date,
+                    ),
                     { date, id },
                   ],
                 }))

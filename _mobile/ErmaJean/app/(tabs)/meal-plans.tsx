@@ -30,9 +30,12 @@ export default function Plan() {
   function assign(date: string, d?: Dish) {
     void save((k) => ({
       ...k,
-      plan: [...k.plan.filter((p) => p.date !== date), ...(d ? [d] : [])].sort(
-        (a, b) => a.date.localeCompare(b.date),
-      ),
+      plan: [
+        ...k.plan.filter(
+          (p) => (p.slot ?? "dinner") !== "dinner" || p.date !== date,
+        ),
+        ...(d ? [d] : []),
+      ].sort((a, b) => a.date.localeCompare(b.date)),
     }));
     open("");
     search("");
@@ -40,7 +43,12 @@ export default function Plan() {
   function fill() {
     const ids = suggestedWeek(state.book, home);
     const additions = days
-      .filter((date) => !state.plan.some((m) => m.date === date))
+      .filter(
+        (date) =>
+          !state.plan.some(
+            (m) => (m.slot ?? "dinner") === "dinner" && m.date === date,
+          ),
+      )
       .slice(0, ids.length)
       .map((date, i) => ({ id: ids[i], date }));
     if (!additions.length)
@@ -65,7 +73,11 @@ export default function Plan() {
               plan: [
                 ...k.plan,
                 ...additions.filter(
-                  (d) => !k.plan.some((m) => m.date === d.date),
+                  (d) =>
+                    !k.plan.some(
+                      (m) =>
+                        (m.slot ?? "dinner") === "dinner" && m.date === d.date,
+                    ),
                 ),
               ],
             })),
@@ -75,7 +87,9 @@ export default function Plan() {
   }
   const [menu, close] = useState(false);
   const date = active,
-    dish = state.plan.find((m) => m.date === active),
+    dish = state.plan.find(
+      (m) => (m.slot ?? "dinner") === "dinner" && m.date === active,
+    ),
     meal = state.book.find((r) => r.id === dish?.id);
   const nights = leftovers(state, today());
   return (
@@ -124,7 +138,9 @@ export default function Plan() {
       </View>
       <View style={{ gap: 6 }}>
         {days.map((day) => {
-          const dinner = state.plan.find((m) => m.date === day),
+          const dinner = state.plan.find(
+              (m) => (m.slot ?? "dinner") === "dinner" && m.date === day,
+            ),
             r = state.book.find((v) => v.id === dinner?.id),
             packed = state.plan.find(
               (m) => m.batch?.lunch === day && m.batch.actual !== 0,
@@ -134,116 +150,147 @@ export default function Plan() {
             search("");
           };
           return (
-            <View
-              key={day}
-              style={[
-                S.row,
-                {
-                  backgroundColor: C.white,
-                  borderColor: day === today() ? "#DEBB6C" : C.line,
-                  borderWidth: 1,
-                  borderStyle: r ? "solid" : "dashed",
-                  borderRadius: 14,
-                  gap: 2,
-                  paddingLeft: 10,
-                },
-              ]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => (r ? viewRecipe(r.id) : choose())}
+            <View key={day}>
+              {state.plan
+                .filter((p) => p.date === day && p.slot && p.slot !== "dinner")
+                .map((p) => (
+                  <View key={p.slot} style={S.row}>
+                    <Pressable
+                      style={{ flex: 1, padding: 10 }}
+                      onPress={() => viewRecipe(p.id)}
+                    >
+                      <Text style={S.small}>
+                        {label(day)} · {p.slot}
+                      </Text>
+                      <Text style={S.body}>
+                        {state.book.find((r) => r.id === p.id)?.recipe_name}
+                      </Text>
+                    </Pressable>
+                    <Chip
+                      label="Remove"
+                      onPress={() =>
+                        save((k) => ({
+                          ...k,
+                          plan: k.plan.filter(
+                            (v) => v.date !== day || v.slot !== p.slot,
+                          ),
+                        }))
+                      }
+                    />
+                  </View>
+                ))}
+              <View
                 style={[
                   S.row,
                   {
-                    gap: 9,
-                    flex: 1,
-                    paddingVertical: 6,
-                    minHeight: r ? 76 : 60,
+                    backgroundColor: C.white,
+                    borderColor: day === today() ? "#DEBB6C" : C.line,
+                    borderWidth: 1,
+                    borderStyle: r ? "solid" : "dashed",
+                    borderRadius: 14,
+                    gap: 2,
+                    paddingLeft: 10,
                   },
                 ]}
               >
-                <View style={{ width: 50 }}>
-                  <View style={{ alignSelf: "flex-start" }}>
-                    <Text
-                      style={[minor, day === today() && { color: C.tomato }]}
-                    >
-                      {format(parseISO(day), "EEE")}
-                    </Text>
-                    {day === today() && (
-                      <View
-                        style={{
-                          position: "absolute",
-                          bottom: -5,
-                          width: "100%",
-                        }}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => (r ? viewRecipe(r.id) : choose())}
+                  style={[
+                    S.row,
+                    {
+                      gap: 9,
+                      flex: 1,
+                      paddingVertical: 6,
+                      minHeight: r ? 76 : 60,
+                    },
+                  ]}
+                >
+                  <View style={{ width: 50 }}>
+                    <View style={{ alignSelf: "flex-start" }}>
+                      <Text
+                        style={[minor, day === today() && { color: C.tomato }]}
                       >
-                        <Swipe color="#EABC58" />
-                      </View>
+                        {format(parseISO(day), "EEE")}
+                      </Text>
+                      {day === today() && (
+                        <View
+                          style={{
+                            position: "absolute",
+                            bottom: -5,
+                            width: "100%",
+                          }}
+                        >
+                          <Swipe color="#EABC58" />
+                        </View>
+                      )}
+                    </View>
+                    <Text style={S.small}>
+                      {format(parseISO(day), "MMM d")}
+                    </Text>
+                  </View>
+                  {r ? (
+                    <DishImage meal={r} width={67} height={61} />
+                  ) : (
+                    <View
+                      style={{
+                        width: 56,
+                        height: 44,
+                        backgroundColor: C.sage,
+                        borderRadius: 12,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Plus color={C.ink} />
+                    </View>
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[minor, { fontSize: 16, lineHeight: 19 }]}
+                      numberOfLines={2}
+                    >
+                      {r?.recipe_name ?? "Leave it open"}
+                    </Text>
+                    <Text style={S.small}>
+                      {r
+                        ? r.total_time +
+                          " · Serves " +
+                          (dinner?.batch
+                            ? dinner.batch.packed + dinner.batch.portions
+                            : r.servings)
+                        : "Life happens."}
+                    </Text>
+                    {packed ? (
+                      <Text style={S.small}>Leftovers for lunch</Text>
+                    ) : (
+                      r && (
+                        <Text
+                          numberOfLines={1}
+                          style={[S.small, { fontSize: 12, color: C.green }]}
+                        >
+                          {dinner?.batch
+                            ? "Pack " + dinner.batch.packed + " for lunch"
+                            : r.description}
+                        </Text>
+                      )
                     )}
                   </View>
-                  <Text style={S.small}>{format(parseISO(day), "MMM d")}</Text>
-                </View>
-                {r ? (
-                  <DishImage meal={r} width={67} height={61} />
-                ) : (
-                  <View
-                    style={{
-                      width: 56,
-                      height: 44,
-                      backgroundColor: C.sage,
-                      borderRadius: 12,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Plus color={C.ink} />
-                  </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={[minor, { fontSize: 16, lineHeight: 19 }]}
-                    numberOfLines={2}
-                  >
-                    {r?.recipe_name ?? "Leave it open"}
-                  </Text>
-                  <Text style={S.small}>
-                    {r
-                      ? r.total_time +
-                        " · Serves " +
-                        (dinner?.batch
-                          ? dinner.batch.packed + dinner.batch.portions
-                          : r.servings)
-                      : "Life happens."}
-                  </Text>
-                  {packed ? (
-                    <Text style={S.small}>Leftovers for lunch</Text>
-                  ) : (
-                    r && (
-                      <Text
-                        numberOfLines={1}
-                        style={[S.small, { fontSize: 12, color: C.green }]}
-                      >
-                        {dinner?.batch
-                          ? "Pack " + dinner.batch.packed + " for lunch"
-                          : r.description}
-                      </Text>
-                    )
-                  )}
-                </View>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={"Options for " + label(day)}
-                onPress={choose}
-                style={{
-                  width: 44,
-                  height: 50,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Ellipsis color={C.ink} />
-              </Pressable>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={"Options for " + label(day)}
+                  onPress={choose}
+                  style={{
+                    width: 44,
+                    height: 50,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ellipsis color={C.ink} />
+                </Pressable>
+              </View>
             </View>
           );
         })}

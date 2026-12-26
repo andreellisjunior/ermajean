@@ -120,3 +120,13 @@ it("matches step illustrations to the actual ingredients", () => {
   ).toEqual([]);
   expect(stepFoods(lines, "Cover and cook.")).toEqual([]);
 });
+
+it("merges daytime meals without replacing the dinner on either device", () => {
+  const next = combine(
+    base,
+    { ...base, plan: [day, { ...day, slot: "breakfast" }] },
+    { ...base, plan: [day, { ...day, slot: "lunch" }] },
+  );
+  expect(next.plan).toHaveLength(3);
+  expect(next.plan).toContainEqual(day);
+});

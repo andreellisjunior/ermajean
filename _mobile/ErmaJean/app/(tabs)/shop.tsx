@@ -1,3 +1,4 @@
+import { mealKey } from "../../kitchen/sync";
 import { Expression } from "@/components/redesign/ErmaJean";
 import { useState } from "react";
 import { Text, View, Pressable, Share, Alert } from "react-native";
@@ -52,7 +53,7 @@ export default function Shop() {
   const rows = meals.flatMap((m) =>
     purchases(
       state.book.find((r) => r.id === m.id)!,
-      m.date,
+      mealKey(m),
       m.batch,
     ),
   );
@@ -140,7 +141,7 @@ export default function Shop() {
             onPress={() => open("Add an item")}
           />
           <Text style={[S.small, { textAlign: "center" }]}>
-            From {meals.length} planned dinners · {status}
+            From {meals.length} planned meals · {status}
           </Text>
           <Action
             green
