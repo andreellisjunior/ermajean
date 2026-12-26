@@ -1,3 +1,10 @@
+import {
+  Basil,
+  Bubble,
+  Swipe,
+  Marker,
+  Rays,
+} from "@/components/redesign/marks";
 import { Redirect, router } from "expo-router";
 import { useState, useEffect } from "react";
 import { View, Text, Pressable, useWindowDimensions } from "react-native";
@@ -38,10 +45,10 @@ export default function Index() {
             source={chef}
             style={{
               position: "absolute",
-              right: "-9%",
+              right: "-7%",
               bottom: "28%",
-              width: "74%",
-              height: "67%",
+              width: "71%",
+              height: "65%",
             }}
             contentFit="contain"
             contentPosition="bottom"
@@ -56,15 +63,9 @@ export default function Index() {
             >
               We got{"\n"}food at{"\n"}home.
             </Text>
-            <View
-              style={{
-                width: "42%",
-                height: 5,
-                backgroundColor: C.tomato,
-                borderRadius: 5,
-                transform: [{ rotate: "-3deg" }],
-              }}
-            />
+            <View style={{ width: "43%", marginTop: -4 }}>
+              <Swipe />
+            </View>
             <Text
               maxFontSizeMultiplier={1.15}
               style={[
@@ -75,25 +76,22 @@ export default function Index() {
               Turn what’s in your fridge into dinner.
             </Text>
           </View>
-          {height > 740 && fontScale <= 1.1 && (
-            <Text
-              style={[
-                S.body,
-                {
-                  position: "absolute",
-                  top: 22,
-                  right: 16,
-                  transform: [{ rotate: "-7deg" }],
-                  borderRadius: 38,
-                  borderWidth: 1,
-                  borderColor: C.ink,
-                  padding: 12,
-                  textAlign: "center",
-                },
-              ]}
+          {height > 740 && width >= 360 && fontScale <= 1.1 && <Bubble />}
+          <View style={{ position: "absolute", bottom: "41%", left: "24%" }}>
+            <Rays flip color="#48744E" size={34} />
+          </View>
+          {height >= 700 && fontScale <= 1.1 && (
+            <View
+              style={{
+                position: "absolute",
+                left: "-4%",
+                bottom: "28%",
+                width: "24%",
+                height: "21%",
+              }}
             >
-              We can work{"\n"}with this.
-            </Text>
+              <Basil />
+            </View>
           )}
           <Image
             source={rice}
@@ -103,26 +101,24 @@ export default function Index() {
               left: "-10%",
               width: "120%",
               height: "34%",
-              borderTopLeftRadius: 100,
-              borderTopRightRadius: 100,
+              borderTopLeftRadius: 165,
+              borderTopRightRadius: 165,
             }}
           />
-          <Text
-            style={[
-              S.heading,
-              {
-                fontSize: 19,
-                backgroundColor: "#FAE4AC",
-                position: "absolute",
-                alignSelf: "center",
-                bottom: 8,
-                paddingHorizontal: 15,
-                borderRadius: 16,
-              },
-            ]}
+          <View
+            style={{
+              position: "absolute",
+              bottom: 10,
+              alignSelf: "center",
+              transform: [{ rotate: "-2deg" }],
+            }}
           >
-            Your AI kitchen helper
-          </Text>
+            <Marker color="#FFDF94">
+              <Text style={[S.heading, { fontSize: 20, paddingHorizontal: 8 }]}>
+                Your AI kitchen helper
+              </Text>
+            </Marker>
+          </View>
         </View>
         <View style={{ paddingHorizontal: 20, paddingTop: 14 }}>
           <Action

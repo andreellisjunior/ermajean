@@ -1,3 +1,5 @@
+import { FoodIcon, Rays, Marker } from "@/components/redesign/marks";
+import { stepFoods } from "@/kitchen/ingredients";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Text, View, Alert, AppState, Switch, Pressable } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -141,6 +143,18 @@ export default function Cook() {
   const items = scaledLines(dish, count),
     seconds = end ? remaining : Number(minutes || 0) * 60;
   const [first, ...rest] = steps[index].split(/(?<=[.!?])\s+/);
+  const foods = stepFoods(items, steps[index]);
+  const headings: Record<string, string[]> = {
+    "demo-chicken": [
+      "Get some color on that chicken.",
+      "Bring it to a simmer.",
+      "Cover and cook.",
+      "Fold in the greens.",
+    ],
+    "demo-pasta": ["Start with the pasta.", "Bring it together."],
+    "demo-bowl": ["Get the spinach ready.", "Time to toss."],
+  };
+  const headline = headings[id]?.[index];
   const done = index === steps.length - 1;
   return (
     <Page
@@ -177,19 +191,65 @@ export default function Cook() {
           <Text style={S.body}>
             Step {index + 1} of {steps.length}
           </Text>
-          <View style={[S.row, { gap: 4 }]}>
-            {steps.map((_, i) => (
+          <View
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: steps.length, now: index + 1 }}
+            style={{ flexDirection: "row", alignItems: "center" }}
+          >
+            {steps.length > 10 ? (
               <View
-                key={i}
                 style={{
-                  flex: 1,
+                  backgroundColor: C.sage,
+                  borderRadius: 6,
                   height: 9,
-                  borderRadius: 8,
-                  backgroundColor: i <= index ? C.tomato : C.sage,
+                  flex: 1,
                 }}
-              />
-            ))}
+              >
+                <View
+                  style={{
+                    backgroundColor: C.tomato,
+                    height: 9,
+                    width: ((index + 1) / steps.length) * 100 + "%",
+                    borderRadius: 6,
+                  }}
+                />
+              </View>
+            ) : (
+              steps.map((_, i) => (
+                <View
+                  key={i}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    flex: i === steps.length - 1 ? 0 : 1,
+                  }}
+                >
+                  <View
+                    style={{
+                      height: 16,
+                      width: 16,
+                      borderWidth: 1.6,
+                      borderRadius: 9,
+                      borderColor: i <= index ? C.tomato : "#BDBAA4",
+                      backgroundColor: i <= index ? C.tomato : C.oat,
+                    }}
+                  />
+                  {i !== steps.length - 1 && (
+                    <View
+                      style={{
+                        height: 2,
+                        flex: 1,
+                        backgroundColor: i < index ? C.tomato : "#C8C4AD",
+                      }}
+                    />
+                  )}
+                </View>
+              ))
+            )}
           </View>
+        </View>
+        <View style={{ position: "absolute", right: "32%", top: 20 }}>
+          <Rays flip color={C.green} size={23} />
         </View>
         <Image
           source={chef}
@@ -207,9 +267,11 @@ export default function Cook() {
           },
         ]}
       >
-        {first}
+        {headline ?? first}
       </Text>
-      {!!rest.length && <Text style={S.body}>{rest.join(" ")}</Text>}
+      {(headline || !!rest.length) && (
+        <Text style={S.body}>{headline ? steps[index] : rest.join(" ")}</Text>
+      )}
       <Pressable
         accessibilityRole="button"
         onPress={() => open(true)}
@@ -218,9 +280,18 @@ export default function Cook() {
           { backgroundColor: C.sage, padding: 12, borderRadius: 15 },
         ]}
       >
-        <Text style={[S.body, { flex: 1 }]} numberOfLines={1}>
-          {items.slice(0, 3).join("  ·  ")}
-        </Text>
+        <View style={[S.row, { flex: 1, gap: 10, flexWrap: "wrap" }]}>
+          {foods.length ? (
+            foods.map((name) => (
+              <View key={name} style={[S.row, { gap: 4 }]}>
+                <FoodIcon name={name} />
+                <Text style={[S.body, { fontSize: 14 }]}>{name}</Text>
+              </View>
+            ))
+          ) : (
+            <Text style={S.body}>Ingredients · serves {count}</Text>
+          )}
+        </View>
         <Text style={S.small}>All {items.length} ›</Text>
       </Pressable>
       <View style={[S.card, { gap: 6, padding: 12 }]}>
@@ -230,7 +301,17 @@ export default function Cook() {
           accessibilityRole="button"
           onPress={() => adjust(!edit)}
         >
-          <Text style={[S.title, { textAlign: "center" }]}>
+          <Text
+            style={[
+              S.title,
+              {
+                textAlign: "center",
+                fontSize: 48,
+                lineHeight: 52,
+                fontVariant: ["tabular-nums"],
+              },
+            ]}
+          >
             {end && !remaining
               ? "Time’s up!"
               : String(Math.floor(seconds / 60)).padStart(2, "0") +
@@ -268,15 +349,22 @@ export default function Cook() {
           onPress={mic}
         />
       </Row>
-      <Text
-        style={[
-          S.body,
-          { backgroundColor: "#F8EAC5", padding: 12, borderRadius: 14 },
-        ]}
+      <View
+        style={{
+          gap: 6,
+          padding: 12,
+          backgroundColor: "#FBEDC7",
+          borderRadius: 14,
+        }}
       >
-        Say “next”, “back”, “start timer” or “repeat”. Reading aloud pauses
-        listening.
-      </Text>
+        <Marker>
+          <Text style={[S.heading, { fontSize: 18 }]}>ErmaJean’s tip</Text>
+        </Marker>
+        <Text style={S.body}>
+          Say “next”, “back”, “start timer” or “repeat”. Reading aloud pauses
+          listening.
+        </Text>
+      </View>
       <Sheet
         title={"Ingredients · serves " + count}
         visible={show}

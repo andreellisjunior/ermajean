@@ -1,3 +1,4 @@
+import { Shout, Swipe, Rays } from "@/components/redesign/marks";
 import { View, Text, Pressable, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -14,7 +15,9 @@ export default function Kitchen() {
     hero = tonight ?? state.book[0];
   return (
     <Page>
-      <Title>Hey, what’s{"\n"}for dinner?</Title>
+      <Shout>
+        <Title>Hey, what’s{"\n"}for dinner?</Title>
+      </Shout>
       <View
         style={{
           backgroundColor: C.sage,
@@ -24,12 +27,15 @@ export default function Kitchen() {
           justifyContent: "center",
         }}
       >
+        <View style={{ position: "absolute", right: "36%", top: 2 }}>
+          <Rays color="#638A55" flip size={20} />
+        </View>
         <Image
           source={chef}
           style={{
             position: "absolute",
-            width: "40%",
-            height: 158,
+            width: "39%",
+            height: 169,
             right: 0,
             bottom: 0,
           }}
@@ -51,18 +57,14 @@ export default function Kitchen() {
           onPress={() => router.push("/profile")}
         />
       )}
-      <Text
-        style={[
-          S.heading,
-          {
-            alignSelf: "flex-start",
-            borderBottomWidth: 3,
-            borderBottomColor: C.butter,
-          },
-        ]}
-      >
-        {tonight ? "Tonight, handled." : "One for tonight."}
-      </Text>
+      <View style={{ alignSelf: "flex-start", marginBottom: -6 }}>
+        <Text style={S.heading}>
+          {tonight ? "Tonight, handled." : "One for tonight."}
+        </Text>
+        <View style={{ width: "64%", marginTop: -5 }}>
+          <Swipe color="#EDB641" />
+        </View>
+      </View>
       <Pressable
         accessibilityRole="button"
         onPress={() => viewRecipe(hero.id)}
@@ -70,10 +72,16 @@ export default function Kitchen() {
           borderWidth: 1,
           borderColor: C.line,
           borderRadius: 16,
+          boxShadow: "0px 3px 8px rgba(60,44,17,0.065)",
           backgroundColor: C.white,
         }}
       >
-        <DishImage meal={hero} height={Math.min(192, width * 0.38)} badge />
+        <DishImage
+          meal={hero}
+          height={Math.min(192, width * 0.38)}
+          badge
+          hero
+        />
         <View style={[spread, { padding: 10, flexWrap: "wrap" }]}>
           <View style={{ flex: 1, minWidth: 150 }}>
             <Text style={minor}>{hero.recipe_name}</Text>
@@ -81,22 +89,23 @@ export default function Kitchen() {
               {hero.total_time} · Serves {hero.servings}
             </Text>
           </View>
-          <Text
-            style={[
-              S.body,
-              {
-                fontSize: 14,
-                color: C.white,
-                fontWeight: "700",
-                backgroundColor: C.tomato,
-                borderRadius: 25,
-                paddingVertical: 8,
-                paddingHorizontal: 13,
-              },
-            ]}
+          <View
+            style={{
+              backgroundColor: C.tomato,
+              paddingVertical: 9,
+              paddingHorizontal: 13,
+              borderRadius: 25,
+            }}
           >
-            See recipe →
-          </Text>
+            <Text
+              style={[
+                S.body,
+                { color: C.white, fontWeight: "700", fontSize: 14 },
+              ]}
+            >
+              See recipe →
+            </Text>
+          </View>
         </View>
       </Pressable>
       <View style={spread}>
@@ -146,7 +155,9 @@ export default function Kitchen() {
                 >
                   {r.recipe_name}
                 </Text>
-                <Text style={S.small}>{r.total_time}</Text>
+                <Text style={S.small}>
+                  {r.total_time === "Unknown" ? "Saved" : r.total_time}
+                </Text>
               </View>
             </Pressable>
           ))}

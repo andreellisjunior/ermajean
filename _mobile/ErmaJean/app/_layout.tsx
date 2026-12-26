@@ -57,6 +57,7 @@ export const linking = {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
+    Kalam: require("../assets/fonts/Kalam.ttf"),
     Fraunces: require("../assets/fonts/Fraunces.ttf"),
     DMSans: require("../assets/fonts/DMSans.ttf"),
   });

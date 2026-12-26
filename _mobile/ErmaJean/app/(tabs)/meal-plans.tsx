@@ -1,3 +1,4 @@
+import { Swipe } from "@/components/redesign/marks";
 import { useState } from "react";
 import { Text, View, Alert, Pressable } from "react-native";
 import { router } from "expo-router";
@@ -139,7 +140,7 @@ export default function Plan() {
                 S.row,
                 {
                   backgroundColor: C.white,
-                  borderColor: C.line,
+                  borderColor: day === today() ? "#DEBB6C" : C.line,
                   borderWidth: 1,
                   borderStyle: r ? "solid" : "dashed",
                   borderRadius: 14,
@@ -162,7 +163,24 @@ export default function Plan() {
                 ]}
               >
                 <View style={{ width: 50 }}>
-                  <Text style={minor}>{format(parseISO(day), "EEE")}</Text>
+                  <View style={{ alignSelf: "flex-start" }}>
+                    <Text
+                      style={[minor, day === today() && { color: C.tomato }]}
+                    >
+                      {format(parseISO(day), "EEE")}
+                    </Text>
+                    {day === today() && (
+                      <View
+                        style={{
+                          position: "absolute",
+                          bottom: -5,
+                          width: "100%",
+                        }}
+                      >
+                        <Swipe color="#EABC58" />
+                      </View>
+                    )}
+                  </View>
                   <Text style={S.small}>{format(parseISO(day), "MMM d")}</Text>
                 </View>
                 {r ? (
@@ -197,7 +215,20 @@ export default function Plan() {
                           : r.servings)
                       : "Life happens."}
                   </Text>
-                  {packed && <Text style={S.small}>Leftovers for lunch</Text>}
+                  {packed ? (
+                    <Text style={S.small}>Leftovers for lunch</Text>
+                  ) : (
+                    r && (
+                      <Text
+                        numberOfLines={1}
+                        style={[S.small, { fontSize: 12, color: C.green }]}
+                      >
+                        {dinner?.batch
+                          ? "Pack " + dinner.batch.packed + " for lunch"
+                          : r.description}
+                      </Text>
+                    )
+                  )}
                 </View>
               </Pressable>
               <Pressable

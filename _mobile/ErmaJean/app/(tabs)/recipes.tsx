@@ -6,7 +6,7 @@ import {
   Pressable,
   useWindowDimensions,
 } from "react-native";
-import { Search, Clock3 } from "lucide-react-native";
+import { Search, Clock3, Heart } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useBox } from "@/kitchen/provider";
@@ -86,12 +86,22 @@ export default function Library() {
                         : t.startsWith("+")
                           ? C.tomato
                           : C.sage,
-                    paddingHorizontal: width < 390 ? 9 : 12,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 4,
+                    paddingHorizontal: width < 390 ? 7 : 9,
                     minHeight: 44,
                     justifyContent: "center",
                     flexGrow: 1,
                   }}
                 >
+                  {t === "Favorites" && (
+                    <Heart
+                      size={14}
+                      color={filter === t ? C.white : C.ink}
+                      fill={filter === t ? C.white : "none"}
+                    />
+                  )}
                   <Text
                     style={[
                       S.body,
@@ -133,7 +143,11 @@ export default function Library() {
               </Text>
               <View style={[S.row, { gap: 5 }]}>
                 <Clock3 size={15} color={C.ink} />
-                <Text style={S.small}>{item.total_time}</Text>
+                <Text style={S.small}>
+                  {item.total_time === "Unknown"
+                    ? "Time not set"
+                    : item.total_time}
+                </Text>
               </View>
             </Pressable>
             <View style={{ position: "absolute", right: 12, top: 12 }}>

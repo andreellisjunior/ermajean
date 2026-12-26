@@ -2,7 +2,14 @@ import { useState } from "react";
 import { Text, View, Pressable, Share, Alert } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { randomUUID } from "expo-crypto";
-import { Ellipsis } from "lucide-react-native";
+import {
+  Ellipsis,
+  Leaf,
+  Drumstick,
+  Snowflake,
+  Milk,
+  CookingPot,
+} from "lucide-react-native";
 import { isValid, parseISO } from "date-fns";
 import { Page, Title, S, Action, C } from "@/components/redesign/ui";
 import { Sheet } from "@/components/redesign/sheet";
@@ -11,6 +18,21 @@ import { purchases, pantryGroups, aisle } from "@/kitchen/kitchen";
 import { today, Row, Chip, Input } from "@/kitchen/ui";
 import { Bust, CheckBox, minor } from "@/kitchen/visual";
 import { datesFrom } from "@/kitchen/household";
+const aisles: Record<string, typeof Leaf> = {
+  Produce: Leaf,
+  "Dairy & eggs": Milk,
+  "Meat & seafood": Drumstick,
+  Frozen: Snowflake,
+};
+function AisleTitle({ name }: { name: string }) {
+  const Icon = aisles[name] ?? CookingPot;
+  return (
+    <View style={[S.row, { paddingBottom: 7, gap: 7 }]}>
+      <Icon color={name === "Produce" ? C.green : C.tomato} size={19} />
+      <Text style={minor}>{name}</Text>
+    </View>
+  );
+}
 export default function Shop() {
   const { state, home, status, save, update } = useBox();
   const { week } = useLocalSearchParams<{ week?: string }>();
@@ -89,7 +111,10 @@ export default function Shop() {
     );
   const needed = groups.filter((g) => !g.done),
     visible = groups.filter((g) => g.done === got);
-  const sections = [...new Set(visible.map((g) => g.section))].sort();
+  const sections = [...new Set(visible.map((g) => g.section))].sort(
+    (a, b) =>
+      Number(b === "Produce") - Number(a === "Produce") || a.localeCompare(b),
+  );
   const share = () =>
     Share.share({
       message: [...new Set(needed.map((g) => g.section))]
@@ -179,7 +204,7 @@ export default function Shop() {
       )}
       {sections.map((s) => (
         <View key={s}>
-          <Text style={[minor, { paddingBottom: 6 }]}>{s}</Text>
+          <AisleTitle name={s} />
           {visible
             .filter((g) => g.section === s)
             .map((g) => {
@@ -205,7 +230,9 @@ export default function Shop() {
                         g.done && { textDecorationLine: "line-through" },
                       ]}
                     >
-                      {match?.[2] ?? g.text}
+                      {(match?.[2] ?? g.text).replace(/^./, (s) =>
+                        s.toUpperCase(),
+                      )}
                     </Text>
                     <Text style={S.small}>{match?.[1]}</Text>
                   </Pressable>

@@ -1,10 +1,12 @@
+import { Tomato, Swipe } from "@/components/redesign/marks";
 import { artwork } from "@/kitchen/bridge";
-import Svg, { Path, Circle } from "react-native-svg";
+
 import React from "react";
 import {
   View,
   Text,
   Pressable,
+  TouchableOpacity,
   ScrollView,
   TextInput,
   TextInputProps,
@@ -158,32 +160,18 @@ export function Logo() {
         >
           ermajean
         </Text>
-        <Svg width={25} height={27} viewBox="0 0 26 28">
-          <Circle cx={13} cy={16} r={10} fill={C.tomato} />
-          <Path
-            d="M13 10 Q10 7 5 7 L10 11 7 14 14 12 20 14 17 10 21 6 15 8 14 2 12 3Z"
-            fill={C.green}
-          />
-          <Path
-            d="M7 16L8 14"
-            stroke="white"
-            strokeWidth={2}
-            strokeLinecap="round"
-          />
-        </Svg>
+        <Tomato />
       </View>
-      <Svg
-        height={6}
-        width={84}
-        style={{ alignSelf: "flex-end", marginTop: -4 }}
+      <View
+        style={{
+          alignSelf: "flex-end",
+          width: 76,
+          marginTop: -7,
+          marginBottom: -2,
+        }}
       >
-        <Path
-          d="M2 5 Q36 0 81 2"
-          stroke={C.tomato}
-          strokeWidth={2.6}
-          fill="none"
-        />
-      </Svg>
+        <Swipe />
+      </View>
       <Text
         style={[
           S.small,
@@ -245,7 +233,8 @@ export function Action({
   disabled?: boolean;
 }) {
   return (
-    <Pressable
+    <TouchableOpacity
+      activeOpacity={0.74}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -261,20 +250,28 @@ export function Action({
         borderColor: secondary || green ? C.green : C.tomato,
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 20,
+        paddingHorizontal: 16,
         paddingVertical: 10,
+        boxShadow:
+          secondary || disabled
+            ? "none"
+            : "0px 2px 0px " + (green ? "#153928" : "#933323"),
         opacity: disabled ? 0.5 : 1,
       }}
     >
       <Text
         style={[
           S.body,
-          { fontWeight: "700", color: secondary ? C.ink : C.white },
+          {
+            textAlign: "center",
+            fontWeight: "700",
+            color: secondary ? C.ink : C.white,
+          },
         ]}
       >
         {label}
       </Text>
-    </Pressable>
+    </TouchableOpacity>
   );
 }
 export function Field(props: TextInputProps) {

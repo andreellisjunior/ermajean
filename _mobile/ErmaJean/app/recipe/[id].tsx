@@ -7,7 +7,14 @@ import { useBox } from "@/kitchen/provider";
 import { artwork, photoJob } from "@/kitchen/bridge";
 import { datesFrom } from "@/kitchen/household";
 import { Sheet } from "@/components/redesign/sheet";
-import { SaveStar, Stepper, CheckBox, spread, Ribbon } from "@/kitchen/visual";
+import {
+  Source,
+  SaveStar,
+  Stepper,
+  CheckBox,
+  spread,
+  Ribbon,
+} from "@/kitchen/visual";
 import { Clock3, ChefHat, Share2 } from "lucide-react-native";
 import { linesOf, scaledLines } from "@/kitchen/kitchen";
 import { today, Row, Chip, Input } from "@/kitchen/ui";
@@ -106,7 +113,12 @@ export default function Recipe() {
       }
     >
       {image ? (
-        <Image source={image} style={{ height: 192, marginHorizontal: -20 }} />
+        <View style={{ marginHorizontal: -20 }}>
+          <Image source={image} style={{ height: 192 }} />
+          <View style={{ position: "absolute", left: 18, top: 12 }}>
+            <Source meal={meal} />
+          </View>
+        </View>
       ) : (
         <Action
           secondary
@@ -202,7 +214,9 @@ export default function Recipe() {
       )}
       <Ribbon sage>
         {count === parseInt(meal.servings)
-          ? "ErmaJean’s tip · Check your pantry before you shop."
+          ? meal.ingredients.toLowerCase().includes("spinach")
+            ? "Frozen spinach works, too. Squeeze out the extra water first."
+            : "Check your pantry before you shop."
           : "Scaled for " +
             count +
             ". Check quantities in the steps. Planning uses the original recipe yield."}

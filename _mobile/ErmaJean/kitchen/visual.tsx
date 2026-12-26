@@ -1,6 +1,15 @@
-import { Text, View, Pressable } from "react-native";
+import { PantryArt, Rays, handwritten } from "@/components/redesign/marks";
+import { Text, View, Pressable, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
-import { Bookmark, ChefHat, Check, Minus, Plus } from "lucide-react-native";
+import {
+  Bookmark,
+  Heart,
+  Sparkles,
+  Sprout,
+  Check,
+  Minus,
+  Plus,
+} from "lucide-react-native";
 import { router } from "expo-router";
 import { S, C } from "@/components/redesign/ui";
 import { useBox } from "./provider";
@@ -25,50 +34,135 @@ export function Ribbon({
   children,
   large = false,
   sage = false,
+  reverse = false,
 }: {
   children: React.ReactNode;
   large?: boolean;
   sage?: boolean;
+  reverse?: boolean;
 }) {
+  const { fontScale } = useWindowDimensions();
+  if (large)
+    return (
+      <View
+        style={[
+          S.row,
+          {
+            flexDirection: reverse ? "row-reverse" : "row",
+            backgroundColor: "#F8E8B8",
+            paddingHorizontal: 14,
+            borderRadius: 18,
+            marginTop: 9,
+          },
+        ]}
+      >
+        <View
+          style={{
+            flex: 1,
+            transform: [{ rotate: reverse ? "2deg" : "-2deg" }],
+            paddingVertical: 10,
+          }}
+        >
+          <Text style={[handwritten, { fontSize: 22, lineHeight: 26 }]}>
+            {children}
+          </Text>
+          <Text
+            style={[
+              handwritten,
+              {
+                fontSize: 16,
+                lineHeight: 21,
+                textAlign: "right",
+                color: "#925128",
+              },
+            ]}
+          >
+            — ErmaJean ♡
+          </Text>
+        </View>
+        <View style={{ alignSelf: "flex-end", marginTop: -15 }}>
+          <Image
+            source={chef}
+            contentFit="contain"
+            contentPosition="bottom"
+            style={{
+              width: 104,
+              height: 124,
+              transform: [{ scaleX: reverse ? -1 : 1 }],
+            }}
+          />
+          <View
+            style={{
+              position: "absolute",
+              top: 25,
+              [reverse ? "right" : "left"]: -8,
+            }}
+          >
+            <Rays flip={!reverse} size={22} color={C.green} />
+          </View>
+        </View>
+      </View>
+    );
   return (
     <View
       style={[
         S.row,
         {
-          borderRadius: 16,
-          backgroundColor: sage ? C.sage : "#F7E7BC",
+          backgroundColor: sage ? C.sage : "#F9E8B9",
           paddingHorizontal: 12,
-          paddingVertical: large ? 0 : 7,
+          paddingVertical: 8,
+          borderRadius: 16,
         },
       ]}
     >
-      {!large && <Bust size={46} />}
+      <Bust size={sage ? 58 : 49} />
+      <View style={{ flex: 1 }}>
+        {sage && <Text style={minor}>ErmaJean’s tip</Text>}
+        <Text
+          style={
+            sage || fontScale > 1.3
+              ? S.body
+              : [handwritten, { fontSize: 19, lineHeight: 24 }]
+          }
+        >
+          {children}
+        </Text>
+      </View>
+    </View>
+  );
+}
+export function Source({ meal }: { meal: Meal }) {
+  const { home } = useBox(),
+    pick = meal.id.startsWith("demo-"),
+    ai = home.generated?.includes(meal.id),
+    Icon = pick ? Sprout : ai ? Sparkles : Heart;
+  return (
+    <View
+      style={[
+        S.row,
+        {
+          gap: 4,
+          borderRadius: 14,
+          backgroundColor: pick ? "#F6EAC5" : ai ? "#FCE5B1" : C.oat,
+          paddingHorizontal: 9,
+          paddingVertical: 3,
+        },
+      ]}
+    >
+      <Icon
+        size={13}
+        strokeWidth={2.3}
+        color={pick ? C.green : C.tomato}
+        fill={pick ? "transparent" : C.tomato}
+      />
       <Text
         style={[
-          large ? S.heading : S.body,
-          {
-            fontSize: large ? 20 : 15,
-            lineHeight: large ? 24 : 20,
-            flex: 1,
-            paddingVertical: 6,
-          },
+          S.small,
+          { fontSize: 11, fontWeight: "700", lineHeight: 16, color: C.ink },
         ]}
       >
-        {children}
+        {pick ? "Kitchen pick" : ai ? "AI recipe" : "Your recipe"}
       </Text>
-      {large && (
-        <Image
-          source={chef}
-          contentFit="contain"
-          contentPosition="bottom"
-          style={{
-            alignSelf: "flex-end",
-            height: 106,
-            width: 98,
-            marginTop: -10,
-          }}
-        />
-      )}
     </View>
   );
 }
@@ -166,11 +260,13 @@ export function DishImage({
   height,
   width = "100%",
   badge = false,
+  hero = false,
 }: {
   meal: Meal;
   height: number;
   width?: number | "100%";
   badge?: boolean;
+  hero?: boolean;
 }) {
   const { home } = useBox(),
     src = artwork(meal.id, home.photos);
@@ -181,7 +277,7 @@ export function DishImage({
         width,
         borderRadius: 14,
         overflow: "hidden",
-        backgroundColor: C.sage,
+        backgroundColor: src ? C.sage : "#F7DBAB",
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -189,31 +285,23 @@ export function DishImage({
       {src ? (
         <Image source={src} style={{ width: "100%", height: "100%" }} />
       ) : (
-        <ChefHat size={30} color={C.green} />
+        <PantryArt
+          size={Math.min(
+            height * 0.87,
+            typeof width === "number" ? width * 0.69 : 128,
+          )}
+          title={meal.recipe_name}
+        />
       )}
       {badge && (
-        <Text
-          style={[
-            S.small,
-            {
-              position: "absolute",
-              left: 7,
-              bottom: 7,
-              fontSize: 11,
-              fontWeight: "700",
-              color: C.ink,
-              backgroundColor: C.oat,
-              paddingHorizontal: 8,
-              borderRadius: 12,
-            },
-          ]}
+        <View
+          style={{
+            position: "absolute",
+            ...(hero ? { top: 10, right: 10 } : { bottom: 7, left: 7 }),
+          }}
         >
-          {meal.id.startsWith("demo-")
-            ? "Kitchen pick"
-            : home.generated?.includes(meal.id)
-              ? "✦ AI recipe"
-              : "Your recipe"}
-        </Text>
+          <Source meal={meal} />
+        </View>
       )}
     </View>
   );

@@ -175,7 +175,9 @@ export default function Profile() {
           <ChevronRight color={C.ink} size={17} />
         </Pressable>
       </View>
-      <Ribbon large>A little structure. Plenty of room for real life.</Ribbon>
+      <Ribbon large reverse>
+        A little structure. Plenty of room for real life.
+      </Ribbon>
       <View>
         {links.map(([text, Icon]) => (
           <Pressable

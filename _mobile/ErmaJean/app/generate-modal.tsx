@@ -1,3 +1,4 @@
+import { Marker, Rays } from "@/components/redesign/marks";
 import { useState } from "react";
 import { View, Text, Alert, Switch, Keyboard } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -417,7 +418,12 @@ function Create() {
               >
                 <Bust size={68} />
                 <View style={{ flex: 1 }}>
-                  <Text style={minor}>ErmaJean’s tip</Text>
+                  <View style={{ flexDirection: "row" }}>
+                    <Marker>
+                      <Text style={minor}>ErmaJean’s tip</Text>
+                    </Marker>
+                    <Rays size={19} />
+                  </View>
                   <Text style={S.body}>Start with what needs using.</Text>
                 </View>
               </View>
@@ -428,7 +434,7 @@ function Create() {
                   onPress={() => showScan(true)}
                   style={S.small}
                 >
-                  Scan fridge
+                  ＋ Scan fridge
                 </Text>
               </View>
               <View style={S.row}>

@@ -1,3 +1,4 @@
+import { stepFoods } from "../../kitchen/ingredients";
 import { empty, combine } from "../../kitchen/offline";
 import { changes, readGuest, unpack, clean } from "../../kitchen/sync";
 import {
@@ -103,4 +104,19 @@ it("loads both older kitchens and the new private preferences", () => {
     generated: ["sample"],
   };
   expect(settings.parse(JSON.parse(JSON.stringify(current)))).toEqual(current);
+});
+
+it("matches step illustrations to the actual ingredients", () => {
+  const lines = chicken.ingredients.split("\n");
+  expect(stepFoods(lines, "Brown the chicken in oil.")).toEqual([
+    "Chicken",
+    "Oil",
+  ]);
+  expect(
+    stepFoods(lines, "Add the onion and rice. Stir in the stock."),
+  ).toEqual(["Rice", "Stock", "Onion"]);
+  expect(
+    stepFoods(["1 eggplant", "1 cup chicken stock"], "Add egg and chicken"),
+  ).toEqual([]);
+  expect(stepFoods(lines, "Cover and cook.")).toEqual([]);
 });
