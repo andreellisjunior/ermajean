@@ -1,4 +1,4 @@
-const decode = require("decode-uri-component");
+import decode from "decode-uri-component";
 describe("mobile URL decoding", () => {
   it("preserves unicode and recovery query fields", () => {
     expect(

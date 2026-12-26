@@ -64,6 +64,9 @@ export function Input({
     <View style={{ gap: 6 }}>
       <Text style={S.small}>{label}</Text>
       <Field
+        testID={label}
+        autoCorrect={false}
+        smartInsertDelete={false}
         accessibilityLabel={label}
         keyboardType={number ? "number-pad" : "default"}
         value={value}

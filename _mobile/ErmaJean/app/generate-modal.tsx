@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, Alert, Switch } from "react-native";
+import { View, Text, Alert, Switch, Keyboard } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Picker from "expo-image-picker";
 import * as Sharing from "expo-sharing";
@@ -73,6 +73,7 @@ function Create() {
     );
   async function run(fn: () => Promise<void>) {
     if (busy) return;
+    Keyboard.dismiss();
     wait(true);
     note("");
     try {
