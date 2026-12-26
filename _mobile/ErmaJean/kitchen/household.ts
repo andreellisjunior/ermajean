@@ -14,6 +14,12 @@ export const settings = z.object({
   used: z.array(z.string()),
   photos: z.record(z.string(), z.string().max(2048)),
   auto: z.boolean(),
+  nutrition: z.boolean().optional(),
+  proteinGoal: z.number().int().positive().optional(),
+  extras: z
+    .array(z.object({ id: z.string(), text: text, done: z.boolean() }))
+    .optional(),
+  generated: z.array(z.string()).optional(),
 });
 export type Household = z.infer<typeof settings>;
 export const defaults: Household = {

@@ -45,9 +45,9 @@ export const linking = {
           recipes: "recipes",
           generate: "generate",
           "meal-plans": "meal-plans",
-          profile: "profile",
         },
       },
+      profile: "profile",
       "recipe/[id]": "recipe/:id",
       "(auth)/sign-in": "sign-in",
       modal: "modal",
@@ -86,7 +86,7 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="generate-modal"
-            options={{ presentation: "modal", headerShown: false }}
+            options={{ presentation: "card", headerShown: false }}
           />
         </Stack>
       </KitchenProvider>

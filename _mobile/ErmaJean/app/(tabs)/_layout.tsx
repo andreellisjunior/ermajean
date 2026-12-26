@@ -31,31 +31,55 @@ export default function TabLayout() {
         name="index"
         options={{
           title: "Kitchen",
-          tabBarIcon: ({ color }) => <Home color={color} size={24} />,
+          tabBarIcon: ({ color, focused }) => (
+            <Home
+              fill={focused ? color : "none"}
+              strokeWidth={focused ? 2.8 : 1.8}
+              color={color}
+              size={24}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="recipes"
         options={{
           title: "Recipes",
-          tabBarIcon: ({ color }) => <BookOpen color={color} size={24} />,
+          tabBarIcon: ({ color, focused }) => (
+            <BookOpen
+              strokeWidth={focused ? 2.8 : 1.8}
+              color={color}
+              size={24}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="meal-plans"
         options={{
           title: "Plan",
-          tabBarIcon: ({ color }) => <CalendarDays color={color} size={24} />,
+          tabBarIcon: ({ color, focused }) => (
+            <CalendarDays
+              strokeWidth={focused ? 2.8 : 1.8}
+              color={color}
+              size={24}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="shop"
         options={{
           title: "Shop",
-          tabBarIcon: ({ color }) => <ShoppingBasket color={color} size={24} />,
+          tabBarIcon: ({ color, focused }) => (
+            <ShoppingBasket
+              strokeWidth={focused ? 2.8 : 1.8}
+              color={color}
+              size={24}
+            />
+          ),
         }}
       />
-      <Tabs.Screen name="profile" options={{ href: null }} />
       <Tabs.Screen name="generate" options={{ href: null }} />
     </Tabs>
   );

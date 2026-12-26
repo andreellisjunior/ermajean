@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Text, View, Alert, AppState } from "react-native";
+import { Text, View, Alert, AppState, Switch, Pressable } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useKeepAwake } from "expo-keep-awake";
 import * as Speech from "expo-speech";
@@ -10,18 +10,27 @@ import {
 import Storage from "@react-native-async-storage/async-storage";
 import { Page, Title, S, Action, C } from "@/components/redesign/ui";
 import { useBox } from "@/kitchen/provider";
-import { linesOf } from "@/kitchen/kitchen";
+import { Image } from "expo-image";
+import { Sheet } from "@/components/redesign/sheet";
+import { chef, spread } from "@/kitchen/visual";
+import { linesOf, scaledLines } from "@/kitchen/kitchen";
 import { Chip, Row, Input } from "@/kitchen/ui";
 import { schedule, cancel } from "@/kitchen/reminders";
-export default function Cook() {
+function Awake() {
   useKeepAwake();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  return null;
+}
+export default function Cook() {
+  const [awake, keep] = useState(true),
+    [show, open] = useState(false),
+    [edit, adjust] = useState(false);
+  const { id, serves } = useLocalSearchParams<{ id: string; serves: string }>();
   const { state, owner } = useBox();
   const dish = state.book.find((r) => r.id === id),
     steps = linesOf(dish?.instructions || "");
   const [index, go] = useState(0),
     [listening, listen] = useState(false),
-    [minutes, type] = useState("5"),
+    [minutes, type] = useState("6"),
     [end, set] = useState(0),
     [now, tick] = useState(Date.now);
   const key = "timer:" + owner + ":" + id,
@@ -125,35 +134,133 @@ export default function Cook() {
         <Text style={S.body}>Recipe unavailable</Text>
       </Page>
     );
+  const count =
+    Number.isInteger(+serves) && +serves > 0 && +serves <= 100
+      ? +serves
+      : parseInt(dish.servings);
+  const items = scaledLines(dish, count),
+    seconds = end ? remaining : Number(minutes || 0) * 60;
+  const [first, ...rest] = steps[index].split(/(?<=[.!?])\s+/);
+  const done = index === steps.length - 1;
   return (
-    <Page back="Recipe">
-      <Text style={S.heading}>{dish.recipe_name}</Text>
-      <View style={{ backgroundColor: C.sage, height: 8, borderRadius: 5 }}>
-        <View
-          style={{
-            backgroundColor: C.green,
-            height: 8,
-            borderRadius: 5,
-            width: ((index + 1) / steps.length) * 100 + "%",
-          }}
+    <Page
+      back="Recipe"
+      footer={
+        <View style={S.row}>
+          <View style={{ flex: 1 }}>
+            <Action
+              secondary
+              label="Previous"
+              disabled={!index}
+              onPress={() => go(index - 1)}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Action
+              label={done ? "Finish" : "Next step →"}
+              onPress={() =>
+                done
+                  ? router.canGoBack()
+                    ? router.back()
+                    : router.replace("/(tabs)")
+                  : go(index + 1)
+              }
+            />
+          </View>
+        </View>
+      }
+    >
+      {awake && <Awake />}
+      <View style={[S.row, { borderBottomWidth: 1, borderColor: C.line }]}>
+        <View style={{ flex: 1, gap: 8, paddingBottom: 14 }}>
+          <Title>Alright,{"\n"}let’s cook.</Title>
+          <Text style={S.body}>
+            Step {index + 1} of {steps.length}
+          </Text>
+          <View style={[S.row, { gap: 4 }]}>
+            {steps.map((_, i) => (
+              <View
+                key={i}
+                style={{
+                  flex: 1,
+                  height: 9,
+                  borderRadius: 8,
+                  backgroundColor: i <= index ? C.tomato : C.sage,
+                }}
+              />
+            ))}
+          </View>
+        </View>
+        <Image
+          source={chef}
+          style={{ width: "34%", height: 167, alignSelf: "flex-end" }}
+          contentFit="contain"
+          contentPosition="bottom"
         />
       </View>
-      <Text style={S.small}>
-        STEP {index + 1} OF {steps.length} · SCREEN STAYS ON
+      <Text
+        style={[
+          S.title,
+          {
+            fontSize: first.length > 65 ? 26 : 32,
+            lineHeight: first.length > 65 ? 31 : 36,
+          },
+        ]}
+      >
+        {first}
       </Text>
-      <Title>{steps[index]}</Title>
-      <Action
-        label={index === steps.length - 1 ? "Finish cooking" : "Next step →"}
-        onPress={() =>
-          index === steps.length - 1
-            ? router.canGoBack()
-              ? router.back()
-              : router.replace("/(tabs)")
-            : go(index + 1)
-        }
-      />
+      {!!rest.length && <Text style={S.body}>{rest.join(" ")}</Text>}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => open(true)}
+        style={[
+          spread,
+          { backgroundColor: C.sage, padding: 12, borderRadius: 15 },
+        ]}
+      >
+        <Text style={[S.body, { flex: 1 }]} numberOfLines={1}>
+          {items.slice(0, 3).join("  ·  ")}
+        </Text>
+        <Text style={S.small}>All {items.length} ›</Text>
+      </Pressable>
+      <View style={[S.card, { gap: 6, padding: 12 }]}>
+        <Pressable
+          disabled={!!end}
+          accessibilityLabel="Set timer length"
+          accessibilityRole="button"
+          onPress={() => adjust(!edit)}
+        >
+          <Text style={[S.title, { textAlign: "center" }]}>
+            {end && !remaining
+              ? "Time’s up!"
+              : String(Math.floor(seconds / 60)).padStart(2, "0") +
+                ":" +
+                String(seconds % 60).padStart(2, "0")}
+          </Text>
+        </Pressable>
+        {!end && edit && (
+          <Input
+            label="Minutes"
+            number
+            value={minutes}
+            onChange={(v) => type(v.replace(/[^0-9]/g, "").slice(0, 3))}
+          />
+        )}
+        <Action
+          label={end ? "Reset timer" : "▶︎  Start timer"}
+          onPress={timer}
+        />
+        <View style={spread}>
+          <Text style={S.body}>Keep screen awake</Text>
+          <Switch
+            accessibilityLabel="Keep screen awake"
+            value={awake}
+            onValueChange={keep}
+            trackColor={{ true: C.green }}
+          />
+        </View>
+      </View>
       <Row>
-        {index > 0 && <Chip label="Back" onPress={() => go(index - 1)} />}
         <Chip label="Read aloud" onPress={() => read(index)} />
         <Chip
           active={listening}
@@ -161,34 +268,26 @@ export default function Cook() {
           onPress={mic}
         />
       </Row>
-      <Text style={S.small}>
+      <Text
+        style={[
+          S.body,
+          { backgroundColor: "#F8EAC5", padding: 12, borderRadius: 14 },
+        ]}
+      >
         Say “next”, “back”, “start timer” or “repeat”. Reading aloud pauses
         listening.
       </Text>
-      <View style={S.card}>
-        {end ? (
-          <Text style={S.heading}>
-            {remaining
-              ? Math.floor(remaining / 60) +
-                ":" +
-                String(remaining % 60).padStart(2, "0")
-              : "Time’s up!"}
+      <Sheet
+        title={"Ingredients · serves " + count}
+        visible={show}
+        onClose={() => open(false)}
+      >
+        {items.map((v, i) => (
+          <Text key={i} style={S.body}>
+            {v}
           </Text>
-        ) : (
-          <Input number label="Minutes" value={minutes} onChange={type} />
-        )}
-        <Action
-          secondary
-          label={end ? "Reset timer" : "Start timer"}
-          onPress={timer}
-        />
-      </View>
-      <Text style={S.heading}>Ingredients</Text>
-      {linesOf(dish.ingredients).map((v, i) => (
-        <Text style={S.body} key={i}>
-          {v}
-        </Text>
-      ))}
+        ))}
+      </Sheet>
     </Page>
   );
 }

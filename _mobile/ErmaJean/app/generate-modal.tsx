@@ -6,7 +6,9 @@ import * as Sharing from "expo-sharing";
 import { File } from "expo-file-system";
 import { isValid, parseISO } from "date-fns";
 import { randomUUID } from "expo-crypto";
-import { Page, Title, S, Action } from "@/components/redesign/ui";
+import { Page, Title, S, Action, Field } from "@/components/redesign/ui";
+import { Sheet } from "@/components/redesign/sheet";
+import { Stepper, minor, Bust, spread } from "@/kitchen/visual";
 import { Chip, Row, Input, today } from "@/kitchen/ui";
 import { useBox } from "@/kitchen/provider";
 import { briefFor, modes, datesFrom, leftovers } from "@/kitchen/household";
@@ -36,8 +38,20 @@ function Create() {
         ? 4
         : mode === "import" || mode === "share"
           ? 5
-          : 0,
+          : 1,
   );
+  const [scanning, showScan] = useState(false);
+  const [options, showOptions] = useState(false),
+    [ingredients, change] = useState<string[]>([]),
+    [time, limit] = useState(20),
+    [prefs, select] = useState<string[]>([]),
+    [serves, portionSize] = useState(home.people);
+  function add() {
+    if (notes.trim()) {
+      change([...new Set([...ingredients, notes.trim()])]);
+      write("");
+    }
+  }
   const [cards, edit] = useState<Card[]>(
     mode === "manual" ? [blankRecipe] : [],
   );
@@ -120,7 +134,7 @@ function Create() {
     });
     if (fridge) {
       set(1);
-      write(text);
+      change((old) => [...old, ...text.split("\n").filter(Boolean)]);
     } else {
       put(text);
       edit([importRecipe(text)]);
@@ -137,9 +151,13 @@ function Create() {
       action: "draft",
       week,
       brief: briefFor(
-        home,
+        tab === 1 ? { ...home, people: serves } : home,
         modes[tab],
-        notes,
+        tab === 1
+          ? [...ingredients, notes, ...prefs, time + " minutes maximum"]
+              .filter(Boolean)
+              .join(", ")
+          : notes,
         portion
           ? portion.label + " " + portion.ingredients.slice(0, 900)
           : notes,
@@ -179,6 +197,10 @@ function Create() {
       })))
     )
       return;
+    if (auto || week)
+      update({
+        generated: [...(home.generated ?? []), ...meals.map((m) => m.id)],
+      });
     if (cards[0].sourceImage)
       update({ photos: { [first.id]: cards[0].sourceImage } });
     if (mode === "share") Sharing.clearSharedPayloads();
@@ -195,13 +217,42 @@ function Create() {
     );
   }
   return (
-    <Page back="Kitchen">
+    <Page
+      back="Kitchen"
+      tools={
+        !cards.length && (
+          <Text
+            accessibilityRole="button"
+            style={S.body}
+            onPress={() => showOptions(true)}
+          >
+            More ways ＋
+          </Text>
+        )
+      }
+      footer={
+        !cards.length && tab === 1 ? (
+          <>
+            <Text style={[S.small, { textAlign: "center" }]}>
+              AI suggestions · Check ingredients before cooking
+            </Text>
+            <Action
+              label={busy ? "Working…" : "Find my dinner  →"}
+              disabled={busy}
+              onPress={() => run(generate)}
+            />
+          </>
+        ) : undefined
+      }
+    >
       <Title>
         {cards.length
           ? "Make it yours"
           : tab === 5
             ? "Bring a recipe"
-            : "Find my dinner"}
+            : tab === 1
+              ? "What are we working with?"
+              : modes[tab]}
       </Title>
       {cards.length ? (
         <>
@@ -293,16 +344,23 @@ function Create() {
         </>
       ) : (
         <>
-          <Row>
-            {[...modes, "Import"].map((m, i) => (
-              <Chip
+          <Sheet
+            visible={options}
+            title="More ways to cook"
+            onClose={() => showOptions(false)}
+          >
+            {[...modes, "Import a recipe"].map((m, i) => (
+              <Action
                 key={m}
                 label={m}
-                active={i === tab}
-                onPress={() => set(i)}
+                secondary={i !== tab}
+                onPress={() => {
+                  set(i);
+                  showOptions(false);
+                }}
               />
             ))}
-          </Row>
+          </Sheet>
           {tab === 5 ? (
             <>
               <Input
@@ -349,6 +407,102 @@ function Create() {
                 onPress={() => edit([blankRecipe])}
               />
             </>
+          ) : tab === 1 ? (
+            <>
+              <View
+                style={[
+                  S.row,
+                  { backgroundColor: "#F6F0E2", padding: 10, borderRadius: 18 },
+                ]}
+              >
+                <Bust size={68} />
+                <View style={{ flex: 1 }}>
+                  <Text style={minor}>ErmaJean’s tip</Text>
+                  <Text style={S.body}>Start with what needs using.</Text>
+                </View>
+              </View>
+              <View style={spread}>
+                <Text style={minor}>Ingredients</Text>
+                <Text
+                  accessibilityRole="button"
+                  onPress={() => showScan(true)}
+                  style={S.small}
+                >
+                  Scan fridge
+                </Text>
+              </View>
+              <View style={S.row}>
+                <Field
+                  style={{ flex: 1 }}
+                  placeholder="Add an ingredient"
+                  value={notes}
+                  accessibilityLabel="Add an ingredient"
+                  onChangeText={write}
+                  returnKeyType="done"
+                  onSubmitEditing={add}
+                />
+                <Chip label="Add" active onPress={add} />
+              </View>
+              {!!ingredients.length && (
+                <Row>
+                  {ingredients.map((v, i) => (
+                    <Chip
+                      key={i}
+                      label={v + "  ×"}
+                      onPress={() =>
+                        change(ingredients.filter((_, n) => n !== i))
+                      }
+                    />
+                  ))}
+                </Row>
+              )}
+              <Text style={minor}>Time</Text>
+              <Row>
+                {[15, 20, 30, 45].map((t) => (
+                  <Chip
+                    key={t}
+                    label={t + " min"}
+                    active={time === t}
+                    onPress={() => limit(t)}
+                  />
+                ))}
+              </Row>
+              <View style={spread}>
+                <Text style={minor}>Servings</Text>
+                <Stepper value={serves} onChange={portionSize} />
+              </View>
+              <View style={spread}>
+                <Text style={minor}>Preferences</Text>
+                <Text
+                  accessibilityRole="link"
+                  onPress={() => router.push("/profile?section=diet")}
+                  style={[S.body, { textDecorationLine: "underline" }]}
+                >
+                  Edit preferences
+                </Text>
+              </View>
+              <Row>
+                {["No dairy", "Mild spice", "Vegetarian"].map((v) => (
+                  <Chip
+                    key={v}
+                    active={prefs.includes(v)}
+                    label={v}
+                    onPress={() =>
+                      select(
+                        prefs.includes(v)
+                          ? prefs.filter((p) => p !== v)
+                          : [...prefs, v],
+                      )
+                    }
+                  />
+                ))}
+              </Row>
+              {!!(home.allergies || home.diet) && (
+                <Text style={S.small}>
+                  {home.diet} {home.allergies && " · Avoid " + home.allergies}
+                </Text>
+              )}
+            </>
           ) : (
             <>
               {tab === 2 &&
@@ -361,11 +515,7 @@ function Create() {
                   />
                 ))}
               <Input
-                label={
-                  tab === 1
-                    ? "Ingredients on hand"
-                    : "Requests, ingredients or constraints"
-                }
+                label={"Requests, ingredients or constraints"}
                 lines
                 value={notes}
                 onChange={write}
@@ -384,11 +534,46 @@ function Create() {
               />
             </>
           )}
-          {(tab === 1 || tab === 5) && (
-            <View style={S.card}>
-              <Text style={S.heading}>
-                {tab === 1 ? "Scan your fridge" : "Scan a recipe"}
+          {tab === 1 && (
+            <Sheet
+              title="Scan your fridge"
+              visible={scanning}
+              onClose={() => showScan(false)}
+            >
+              <Text style={S.body}>
+                Scanning sends the selected photo to the AI service. Review the
+                ingredients before using them.
               </Text>
+              {shared && (
+                <Action
+                  secondary
+                  label="Scan shared photo"
+                  onPress={() => {
+                    showScan(false);
+                    void run(() => scan(false, true, true));
+                  }}
+                />
+              )}
+              <Action
+                label="Camera"
+                onPress={() => {
+                  showScan(false);
+                  void run(() => scan(true, true));
+                }}
+              />
+              <Action
+                secondary
+                label="Photo library"
+                onPress={() => {
+                  showScan(false);
+                  void run(() => scan(false, true));
+                }}
+              />
+            </Sheet>
+          )}
+          {tab === 5 && (
+            <View style={S.card}>
+              <Text style={S.heading}>Scan a recipe</Text>
               <Text style={S.small}>
                 Scanning sends the selected photo to the AI service. Review the
                 results before using them.
@@ -397,16 +582,16 @@ function Create() {
                 {shared && (
                   <Chip
                     label="Scan shared photo"
-                    onPress={() => run(() => scan(false, tab === 1, true))}
+                    onPress={() => run(() => scan(false, false, true))}
                   />
                 )}
                 <Chip
                   label="Camera"
-                  onPress={() => run(() => scan(true, tab === 1))}
+                  onPress={() => run(() => scan(true, false))}
                 />
                 <Chip
                   label="Photo library"
-                  onPress={() => run(() => scan(false, tab === 1))}
+                  onPress={() => run(() => scan(false, false))}
                 />
               </Row>
             </View>

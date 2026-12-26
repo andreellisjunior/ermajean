@@ -1,117 +1,164 @@
-import { View, Text } from "react-native";
+import { View, Text, Pressable, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import {
-  Page,
-  Title,
-  C,
-  S,
-  Action,
-  RecipeCard,
-} from "@/components/redesign/ui";
+import { Page, Title, S, C, Action } from "@/components/redesign/ui";
 import { useBox } from "@/kitchen/provider";
-import { today, Row, Chip } from "@/kitchen/ui";
+import { today } from "@/kitchen/ui";
+import { chef, DishImage, minor, spread, viewRecipe } from "@/kitchen/visual";
 export default function Kitchen() {
-  const { state, home, status, conflict, sync } = useBox();
-  const recipes = state.book,
-    tonight = recipes.find(
-      (r) => r.id === state.plan.find((m) => m.date === today())?.id,
-    );
-  const featured = tonight ?? recipes[0];
+  const { state, status, conflict } = useBox();
+  const { width, fontScale } = useWindowDimensions();
+  const tonight = state.book.find(
+      (r) => r.id === state.plan.find((p) => p.date === today())?.id,
+    ),
+    hero = tonight ?? state.book[0];
   return (
     <Page>
       <Title>Hey, what’s{"\n"}for dinner?</Title>
       <View
         style={{
           backgroundColor: C.sage,
-          borderRadius: 20,
-          padding: 18,
-          minHeight: 170,
-          overflow: "hidden",
+          borderRadius: 17,
+          padding: 13,
+          minHeight: 135,
+          justifyContent: "center",
         }}
       >
-        <View style={{ width: "68%", gap: 18, zIndex: 1 }}>
-          <Text style={[S.heading, { fontSize: 23 }]}>
-            Got a few ingredients? I’ve got ideas.
-          </Text>
+        <Image
+          source={chef}
+          style={{
+            position: "absolute",
+            width: "40%",
+            height: 158,
+            right: 0,
+            bottom: 0,
+          }}
+          contentFit="contain"
+          contentPosition="bottom"
+        />
+        <View style={{ width: "62%", gap: 10 }}>
+          <Text style={minor}>Got a few ingredients? I’ve got ideas.</Text>
           <Action
             label="Find my dinner →"
             onPress={() => router.push("/generate-modal")}
           />
         </View>
-        <Image
-          source={require("@/assets/redesign/ermajean.png")}
-          style={{
-            position: "absolute",
-            right: -18,
-            bottom: 0,
-            width: 155,
-            height: 190,
-          }}
-          contentFit="contain"
-        />
       </View>
-      <Row>
-        <Chip
-          label="Import a recipe"
-          onPress={() => router.push("/generate-modal?mode=import")}
-        />
-        <Chip
-          label="Plan my week"
-          onPress={() => router.push("/(tabs)/meal-plans")}
-        />
-      </Row>
-      <Text style={S.small} onPress={() => sync()}>
-        {status} · {home.people} at dinner
-      </Text>
       {conflict && (
         <Action
+          secondary
           label="Review sync conflict"
           onPress={() => router.push("/profile")}
         />
       )}
-      <Text style={S.heading}>
-        {tonight ? "Tonight, handled." : "One for tonight"}
+      <Text
+        style={[
+          S.heading,
+          {
+            alignSelf: "flex-start",
+            borderBottomWidth: 3,
+            borderBottomColor: C.butter,
+          },
+        ]}
+      >
+        {tonight ? "Tonight, handled." : "One for tonight."}
       </Text>
-
-      {featured ? (
-        <RecipeCard recipe={featured} photos={home.photos} />
-      ) : !featured ? (
-        <View style={S.card}>
-          <Text style={S.body}>
-            Your next good dinner starts with what you have. Find an idea or add
-            a recipe you already love.
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => viewRecipe(hero.id)}
+        style={{
+          borderWidth: 1,
+          borderColor: C.line,
+          borderRadius: 16,
+          backgroundColor: C.white,
+        }}
+      >
+        <DishImage meal={hero} height={Math.min(192, width * 0.38)} badge />
+        <View style={[spread, { padding: 10, flexWrap: "wrap" }]}>
+          <View style={{ flex: 1, minWidth: 150 }}>
+            <Text style={minor}>{hero.recipe_name}</Text>
+            <Text style={S.small}>
+              {hero.total_time} · Serves {hero.servings}
+            </Text>
+          </View>
+          <Text
+            style={[
+              S.body,
+              {
+                fontSize: 14,
+                color: C.white,
+                fontWeight: "700",
+                backgroundColor: C.tomato,
+                borderRadius: 25,
+                paddingVertical: 8,
+                paddingHorizontal: 13,
+              },
+            ]}
+          >
+            See recipe →
           </Text>
-          <Action
-            label="Add your first keeper"
-            secondary
-            onPress={() => router.push("/(tabs)/recipes")}
-          />
         </View>
-      ) : null}
-      <View style={[S.row, { justifyContent: "space-between" }]}>
-        <Text style={S.heading}>Your keepers</Text>
+      </Pressable>
+      <View style={spread}>
+        <Text style={minor}>Your keepers</Text>
         <Text
           accessibilityRole="link"
-          onPress={() => router.push("/(tabs)/recipes")}
           style={S.body}
+          onPress={() => router.push("/(tabs)/recipes")}
         >
           See all →
         </Text>
       </View>
-      <View style={[S.row, { alignItems: "flex-start" }]}>
-        {recipes
-          .filter((r) => r !== featured)
+      <View
+        style={{
+          flexDirection: fontScale > 1.25 || width < 365 ? "column" : "row",
+          gap: 9,
+        }}
+      >
+        {state.book
+          .filter((r) => r.id !== hero.id)
           .slice(0, 2)
-          .map((recipe) => (
-            <RecipeCard
-              photos={home.photos}
-              compact
-              key={recipe.id}
-              recipe={recipe}
-            />
+          .map((r) => (
+            <Pressable
+              key={r.id}
+              accessibilityRole="button"
+              onPress={() => viewRecipe(r.id)}
+              style={[
+                S.row,
+                {
+                  flexGrow: 1,
+                  flexBasis: 0,
+                  minHeight: 67,
+                  gap: 6,
+                  backgroundColor: C.white,
+                  borderWidth: 1,
+                  borderRadius: 14,
+                  borderColor: C.line,
+                  padding: 4,
+                },
+              ]}
+            >
+              <DishImage meal={r} height={58} width={56} />
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[minor, { fontSize: 14, lineHeight: 16 }]}
+                  numberOfLines={3}
+                >
+                  {r.recipe_name}
+                </Text>
+                <Text style={S.small}>{r.total_time}</Text>
+              </View>
+            </Pressable>
           ))}
       </View>
+      <Action
+        secondary
+        label="Import a recipe"
+        onPress={() => router.push("/generate-modal?mode=import")}
+      />
+      <Text style={S.small} onPress={() => router.push("/profile")}>
+        {status}
+      </Text>
     </Page>
   );
 }

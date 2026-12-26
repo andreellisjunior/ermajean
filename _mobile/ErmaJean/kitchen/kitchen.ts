@@ -211,3 +211,14 @@ export function aisle(text: string) {
     return "Produce";
   return "Pantry";
 }
+
+// Preserve line order and the original ingredient names when changing yield.
+export function scaledLines(recipe: Recipe, count: number) {
+  const factor = count / parseInt(recipe.servings);
+  return linesOf(recipe.ingredients).map((line) => {
+    if (factor === 1 || line.endsWith(":")) return line;
+    return groupGroceries([
+      { key: line, text: line, recipe: recipe.recipe_name, factor },
+    ])[0].text;
+  });
+}

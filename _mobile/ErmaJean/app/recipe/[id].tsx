@@ -1,12 +1,15 @@
 import { useState, useEffect, useEffectEvent } from "react";
-import { Text, View, Share, Alert } from "react-native";
+import { Text, View, Share, Alert, Pressable } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { Page, Title, S, Action } from "@/components/redesign/ui";
+import { Page, S, C, Action } from "@/components/redesign/ui";
 import { useBox } from "@/kitchen/provider";
 import { artwork, photoJob } from "@/kitchen/bridge";
 import { datesFrom } from "@/kitchen/household";
-import { linesOf } from "@/kitchen/kitchen";
+import { Sheet } from "@/components/redesign/sheet";
+import { SaveStar, Stepper, CheckBox, spread, Ribbon } from "@/kitchen/visual";
+import { Clock3, ChefHat, Share2 } from "lucide-react-native";
+import { linesOf, scaledLines } from "@/kitchen/kitchen";
 import { today, Row, Chip, Input } from "@/kitchen/ui";
 export default function Recipe() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -15,7 +18,10 @@ export default function Recipe() {
     [plan, show] = useState(false);
   const meal = state.book.find((r) => r.id === id),
     image = artwork(id, home.photos),
-    star = home.favorites.includes(id);
+    [tab, select] = useState("Ingredients"),
+    [checked, mark] = useState<number[]>([]),
+    [size, resize] = useState<number>();
+  const count = size ?? parseInt(meal?.servings || "1");
   async function photo(create: boolean) {
     if (!meal || busy) return;
     set(true);
@@ -56,13 +62,51 @@ export default function Recipe() {
         "sugar",
       ].includes(k) && typeof v === "number",
   );
+  const ingredients = scaledLines(meal, count);
   return (
-    <Page back="Kitchen">
+    <Page
+      back="Back"
+      tools={
+        <View style={S.row}>
+          <SaveStar id={id} />
+          <Pressable
+            accessibilityLabel="Share recipe"
+            accessibilityRole="button"
+            hitSlop={12}
+            onPress={() =>
+              void Share.share({
+                message: [
+                  meal.recipe_name,
+                  "Serves " + count,
+                  "Ingredients",
+                  ...ingredients,
+                  "Directions",
+                  meal.instructions,
+                ].join("\n"),
+              })
+            }
+          >
+            <Share2 color={C.ink} />
+          </Pressable>
+        </View>
+      }
+      footer={
+        <>
+          <Action
+            label="Let’s cook"
+            onPress={() =>
+              router.push({
+                pathname: "/cook/[id]",
+                params: { id, serves: String(count) },
+              })
+            }
+          />
+          <Action secondary label="Add to plan" onPress={() => show(true)} />
+        </>
+      }
+    >
       {image ? (
-        <Image
-          source={image}
-          style={{ width: "100%", height: 240, borderRadius: 22 }}
-        />
+        <Image source={image} style={{ height: 192, marginHorizontal: -20 }} />
       ) : (
         <Action
           secondary
@@ -71,45 +115,116 @@ export default function Recipe() {
           onPress={() => photo(true)}
         />
       )}
-      <Title>{meal.recipe_name}</Title>
-      <Text style={S.small}>
-        {meal.total_time} · Serves {meal.servings} · {meal.difficulty_level}
+      <Text
+        accessibilityRole="header"
+        style={[S.title, { fontSize: 32, lineHeight: 35 }]}
+      >
+        {meal.recipe_name}
       </Text>
-      {!!meal.description && <Text style={S.body}>{meal.description}</Text>}
-      <Action
-        label="Start cooking"
-        onPress={() => router.push({ pathname: "/cook/[id]", params: { id } })}
-      />
-      <Row>
-        <Chip
-          label={star ? "♥ Favorite" : "♡ Favorite"}
-          active={star}
-          onPress={() =>
-            update({
-              favorites: star
-                ? home.favorites.filter((v) => v !== id)
-                : [...home.favorites, id],
-            })
-          }
-        />
-        <Chip label="Plan dinner" active={plan} onPress={() => show(!plan)} />
-        <Chip
-          label="Share"
-          onPress={() =>
-            void Share.share({
-              message: [
-                meal.recipe_name,
-                "Serves " + meal.servings,
-                "Ingredients",
-                meal.ingredients,
-                "Directions",
-                meal.instructions,
-              ].join("\n"),
-            })
-          }
-        />
-      </Row>
-      {plan && (
+      <View style={[spread, { flexWrap: "wrap" }]}>
+        <View style={[S.row, { gap: 5 }]}>
+          <Clock3 size={17} color={C.ink} />
+          <Text style={S.small}>{meal.total_time}</Text>
+          <ChefHat color={C.ink} size={17} />
+          <Text style={S.small}>{meal.difficulty_level}</Text>
+        </View>
+        <Stepper value={count} onChange={resize} />
+      </View>
+      <View style={{ flexDirection: "row" }}>
+        {["Ingredients", "Steps", "Notes"].map((t) => (
+          <Pressable
+            key={t}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: t === tab }}
+            onPress={() => select(t)}
+            style={{
+              flex: 1,
+              minHeight: 44,
+              justifyContent: "center",
+              alignItems: "center",
+              borderBottomColor: t === tab ? C.green : C.line,
+              borderBottomWidth: t === tab ? 3 : 1,
+            }}
+          >
+            <Text style={[S.body, { fontWeight: t === tab ? "700" : "400" }]}>
+              {t}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {tab === "Ingredients" ? (
+        <View>
+          {ingredients.map((v, i) => (
+            <Pressable
+              key={i}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: checked.includes(i) }}
+              style={[S.row, { minHeight: 44 }]}
+              onPress={() =>
+                mark(
+                  checked.includes(i)
+                    ? checked.filter((n) => n !== i)
+                    : [...checked, i],
+                )
+              }
+            >
+              <CheckBox checked={checked.includes(i)} />
+              <Text
+                style={[
+                  S.body,
+                  { flex: 1 },
+                  checked.includes(i) && { textDecorationLine: "line-through" },
+                ]}
+              >
+                {v}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : tab === "Steps" ? (
+        linesOf(meal.instructions).map((v, i) => (
+          <Text key={i} style={S.body}>
+            {i + 1}. {v}
+          </Text>
+        ))
+      ) : (
+        <>
+          <Text style={S.body}>{meal.description}</Text>
+          <Input
+            lines
+            label="Tags & notes · on this device"
+            value={home.tags[id] || ""}
+            onChange={(v) =>
+              update({ tags: { ...home.tags, [id]: v.slice(0, 1000) } })
+            }
+          />
+        </>
+      )}
+      <Ribbon sage>
+        {count === parseInt(meal.servings)
+          ? "ErmaJean’s tip · Check your pantry before you shop."
+          : "Scaled for " +
+            count +
+            ". Check quantities in the steps. Planning uses the original recipe yield."}
+      </Ribbon>
+      {home.nutrition !== false && !!nutrients.length && (
+        <Text style={S.small}>
+          Estimated per serving ·{" "}
+          {nutrients
+            .map(
+              ([k, v]) =>
+                k +
+                " " +
+                v +
+                (k === "sodium" ? " mg" : k === "calories" ? " kcal" : " g"),
+            )
+            .join(" · ")}
+          {home.proteinGoal && nutrients.some(([k]) => k === "protein")
+            ? " · Daily protein goal " + home.proteinGoal + " g"
+            : ""}
+        </Text>
+      )}
+      <Sheet visible={plan} title="Choose a dinner" onClose={() => show(false)}>
         <Row>
           {datesFrom(today()).map((date) => {
             const old = state.plan.find((p) => p.date === date);
@@ -122,8 +237,10 @@ export default function Recipe() {
                     { date, id },
                   ],
                 }))
-              )
+              ) {
+                show(false);
                 router.push("/(tabs)/meal-plans");
+              }
             };
             return (
               <Chip
@@ -142,42 +259,7 @@ export default function Recipe() {
             );
           })}
         </Row>
-      )}
-      <Input
-        label="Tags & notes · on this device"
-        value={home.tags[id] || ""}
-        onChange={(v) =>
-          update({ tags: { ...home.tags, [id]: v.slice(0, 1000) } })
-        }
-      />
-      <View style={S.card}>
-        <Text style={S.heading}>Ingredients</Text>
-        {linesOf(meal.ingredients).map((v, i) => (
-          <Text key={i} style={S.body}>
-            • {v}
-          </Text>
-        ))}
-      </View>
-      <Text style={S.heading}>Directions</Text>
-      {linesOf(meal.instructions).map((v, i) => (
-        <Text key={i} style={S.body}>
-          {i + 1}. {v}
-        </Text>
-      ))}
-      {!!nutrients.length && (
-        <Text style={S.small}>
-          Estimates per serving ·{" "}
-          {nutrients
-            .map(
-              ([k, v]) =>
-                k +
-                " " +
-                v +
-                (k === "sodium" ? " mg" : k === "calories" ? " kcal" : " g"),
-            )
-            .join(" · ")}
-        </Text>
-      )}
+      </Sheet>
     </Page>
   );
 }

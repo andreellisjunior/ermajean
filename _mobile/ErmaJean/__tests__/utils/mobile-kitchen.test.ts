@@ -1,8 +1,18 @@
 import { empty, combine } from "../../kitchen/offline";
 import { changes, readGuest, unpack, clean } from "../../kitchen/sync";
-import { purchases, pantryGroups, balance } from "../../kitchen/kitchen";
+import {
+  purchases,
+  pantryGroups,
+  balance,
+  scaledLines,
+} from "../../kitchen/kitchen";
 import { reviewed, importRecipe } from "../../kitchen/recipe-import";
-import { defaults, suggestedWeek, leftovers } from "../../kitchen/household";
+import {
+  defaults,
+  suggestedWeek,
+  leftovers,
+  settings,
+} from "../../kitchen/household";
 const [chicken, pasta, bowl] = empty.book;
 const date = "2026-12-26",
   lunch = "2026-12-27";
@@ -69,4 +79,28 @@ it("reviews pasted recipes and rejects incomplete cards", () => {
   );
   expect(reviewed(result).recipe_name).toBe("Toast");
   expect(() => reviewed({ ...result, instructions: "" })).toThrow();
+});
+it("scales a recipe for cooking without changing the original", () => {
+  const ingredients = chicken.ingredients;
+  expect(scaledLines(chicken, 5)).toContain("1 1/4 cups white rice");
+  expect(scaledLines(chicken, 4)).toEqual(ingredients.split("\n"));
+  expect(chicken.ingredients).toBe(ingredients);
+});
+it("keeps unmeasured items visible and preserves section titles", () => {
+  const lines = scaledLines(
+    { ...chicken, ingredients: "Sauce:\nSalt to taste\n1/2 cup milk" },
+    8,
+  );
+  expect(lines).toEqual(["Sauce:", "Salt to taste · adjust ×2", "1 cup milk"]);
+});
+it("loads both older kitchens and the new private preferences", () => {
+  expect(settings.parse(defaults)).toEqual(defaults);
+  const current = {
+    ...defaults,
+    extras: [{ id: "test", text: "Tea", done: true }],
+    nutrition: false,
+    proteinGoal: 80,
+    generated: ["sample"],
+  };
+  expect(settings.parse(JSON.parse(JSON.stringify(current)))).toEqual(current);
 });
