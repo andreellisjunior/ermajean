@@ -81,7 +81,43 @@
       ],
       "expo-font",
       "expo-image",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsText": true,
+              "supportsWebUrlWithMaxCount": 1,
+              "supportsImageWithMaxCount": 1
+            }
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain",
+              "image/*"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Listen for cooking commands when you turn on voice controls.",
+          "speechRecognitionPermission": "Recognize commands like next, back and repeat while you cook."
+        }
+      ],
+      "expo-iap",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Select a recipe screenshot or a photo of your ingredients.",
+          "cameraPermission": "Photograph a recipe or ingredients for review.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
