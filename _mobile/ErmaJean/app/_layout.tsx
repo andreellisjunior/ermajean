@@ -1,3 +1,4 @@
+import {KitchenProvider} from "@/kitchen/provider";
 import { DefaultTheme, ThemeProvider } from "expo-router";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -63,7 +64,7 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
   return (
     <ThemeProvider value={DefaultTheme}>
-      <Stack
+      <KitchenProvider><Stack
         screenOptions={{
           headerShown: false,
         }}
@@ -83,7 +84,7 @@ export default function RootLayout() {
           name="generate-modal"
           options={{ presentation: "modal", headerShown: false }}
         />
-      </Stack>
+      </Stack></KitchenProvider>
       <StatusBar style="dark" />
     </ThemeProvider>
   );

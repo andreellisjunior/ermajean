@@ -16,13 +16,11 @@ const ExpoSecureStoreAdapter = {
   },
 };
 
-// TODO: Replace with your actual Supabase URL and Anon Key
-// You can find these in your web project's .env.local file
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || "YOUR_SUPABASE_URL";
-const supabaseAnonKey =
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "YOUR_SUPABASE_ANON_KEY";
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+// Use dedicated fields so a legacy .env cannot silently target the retired project.
+const supabaseUrl = process.env.EXPO_PUBLIC_KITCHEN_URL
+const supabaseAnonKey=process.env.EXPO_PUBLIC_KITCHEN_PUBLISHABLE_KEY
+export const configured=Boolean(supabaseUrl&&supabaseAnonKey)
+export const supabase = createClient(supabaseUrl||"https://unconfigured.invalid", supabaseAnonKey||"disabled", {
   auth: {
     storage:
       Platform.OS === "web"
