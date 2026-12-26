@@ -8,11 +8,16 @@ import {
   S,
   Action,
   RecipeCard,
-  Status,
 } from "@/components/redesign/ui";
-import { useRecipes } from "@/hooks/use-kitchen";
+import { useBox } from "@/kitchen/provider";
+import { today, Row, Chip } from "@/kitchen/ui";
 export default function Kitchen() {
-  const { recipes, loading, error, load } = useRecipes();
+  const { state, home, status, conflict, sync } = useBox();
+  const recipes = state.book,
+    tonight = recipes.find(
+      (r) => r.id === state.plan.find((m) => m.date === today())?.id,
+    );
+  const featured = tonight ?? recipes[0];
   return (
     <Page>
       <Title>Hey, what’s{"\n"}for dinner?</Title>
@@ -46,11 +51,32 @@ export default function Kitchen() {
           contentFit="contain"
         />
       </View>
-      <Text style={S.heading}>Tonight, handled.</Text>
-      <Status {...{ loading, error, onRetry: load }} />
-      {recipes[0] ? (
-        <RecipeCard recipe={recipes[0]} />
-      ) : !loading && !error ? (
+      <Row>
+        <Chip
+          label="Import a recipe"
+          onPress={() => router.push("/generate-modal?mode=import")}
+        />
+        <Chip
+          label="Plan my week"
+          onPress={() => router.push("/(tabs)/meal-plans")}
+        />
+      </Row>
+      <Text style={S.small} onPress={() => sync()}>
+        {status} · {home.people} at dinner
+      </Text>
+      {conflict && (
+        <Action
+          label="Review sync conflict"
+          onPress={() => router.push("/profile")}
+        />
+      )}
+      <Text style={S.heading}>
+        {tonight ? "Tonight, handled." : "One for tonight"}
+      </Text>
+
+      {featured ? (
+        <RecipeCard recipe={featured} photos={home.photos} />
+      ) : !featured ? (
         <View style={S.card}>
           <Text style={S.body}>
             Your next good dinner starts with what you have. Find an idea or add
@@ -74,9 +100,17 @@ export default function Kitchen() {
         </Text>
       </View>
       <View style={[S.row, { alignItems: "flex-start" }]}>
-        {recipes.slice(1, 3).map((recipe) => (
-          <RecipeCard compact key={recipe.id} recipe={recipe} />
-        ))}
+        {recipes
+          .filter((r) => r !== featured)
+          .slice(0, 2)
+          .map((recipe) => (
+            <RecipeCard
+              photos={home.photos}
+              compact
+              key={recipe.id}
+              recipe={recipe}
+            />
+          ))}
       </View>
     </Page>
   );

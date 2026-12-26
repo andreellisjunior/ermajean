@@ -1,6 +1,6 @@
-import {KitchenProvider} from "@/kitchen/provider";
-import { DefaultTheme, ThemeProvider } from "expo-router";
-import { Stack } from "expo-router";
+import { KitchenProvider } from "@/kitchen/provider";
+import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
+
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 import "../global.css";
@@ -64,27 +64,32 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
   return (
     <ThemeProvider value={DefaultTheme}>
-      <KitchenProvider><Stack
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="recipe/[id]"
-          options={{ headerShown: false, title: "Recipe" }}
-        />
-        <Stack.Screen
-          name="modal"
-          options={{ presentation: "modal", title: "Modal" }}
-        />
-        <Stack.Screen
-          name="generate-modal"
-          options={{ presentation: "modal", headerShown: false }}
-        />
-      </Stack></KitchenProvider>
+      <KitchenProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+          }}
+        >
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="(auth)/sign-in"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="recipe/[id]"
+            options={{ headerShown: false, title: "Recipe" }}
+          />
+          <Stack.Screen
+            name="modal"
+            options={{ presentation: "modal", title: "Modal" }}
+          />
+          <Stack.Screen
+            name="generate-modal"
+            options={{ presentation: "modal", headerShown: false }}
+          />
+        </Stack>
+      </KitchenProvider>
       <StatusBar style="dark" />
     </ThemeProvider>
   );

@@ -1,4 +1,4 @@
-import { designPreview, previewImages } from "@/utils/design-preview";
+import { artwork } from "@/kitchen/bridge";
 import React from "react";
 import {
   View,
@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ArrowLeft, ArrowRight, ChefHat, UserRound } from "lucide-react-native";
 import { Haptic } from "@/utils/haptics";
-import { Recipe } from "@/types/config";
+import type { Meal } from "@/kitchen/offline";
 export const C = {
   oat: "#F7F3E8",
   green: "#244638",
@@ -113,11 +113,6 @@ export function Page({
           ) : header ? (
             <Brand />
           ) : null}
-          {designPreview && (
-            <Text style={[S.small, { color: C.tomato }]}>
-              DESIGN PREVIEW · Illustrative sample data
-            </Text>
-          )}
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -182,7 +177,7 @@ export function Action({
         Haptic.buttonPress();
         onPress();
       }}
-      style={({ pressed }) => ({
+      style={{
         minHeight: 52,
         borderRadius: 28,
         backgroundColor: secondary ? "transparent" : C.tomato,
@@ -192,8 +187,8 @@ export function Action({
         justifyContent: "center",
         paddingHorizontal: 20,
         paddingVertical: 12,
-        opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
-      })}
+        opacity: disabled ? 0.5 : 1,
+      }}
     >
       <Text
         style={[
@@ -272,13 +267,13 @@ export function Status({
 export function RecipeCard({
   recipe,
   compact = false,
+  photos = {},
 }: {
-  recipe: Recipe;
+  recipe: Meal;
+  photos?: Record<string, string>;
   compact?: boolean;
 }) {
-  const image = designPreview
-    ? previewImages[recipe.id]
-    : (recipe as Recipe & { image_url?: string }).image_url;
+  const image = artwork(recipe.id, photos);
   return (
     <Pressable
       accessibilityRole="button"

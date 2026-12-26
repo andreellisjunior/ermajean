@@ -15,7 +15,10 @@ const data = z.object({
   plan: z.array(z.object({ id, date: z.iso.date(), batch: batch.optional() })),
   checked: z.array(z.string().min(1).max(300)),
 });
-const remote = data.extend({ owner: z.uuid(), revision: z.int().nonnegative() });
+const remote = data.extend({
+  owner: z.uuid(),
+  revision: z.int().nonnegative(),
+});
 export type Kitchen = z.infer<typeof data> & { selected: string };
 export type Dish = Kitchen["plan"][number];
 export const guestKey = "ej-trial-v1";
@@ -49,20 +52,29 @@ export function unpack(payload: unknown, owner: string, selected = "") {
   if (owner !== user) throw Error("Account changed");
   const savedIds = new Set(book.map((r) => r.id));
   const combined = [...book, ...recipes.filter((r) => !savedIds.has(r.id))];
-  return { revision, savedIds, state: clean({ book: combined, selected, plan, checked }) };
+  return {
+    revision,
+    savedIds,
+    state: clean({ book: combined, selected, plan, checked }),
+  };
 }
 export function changes(next: Kitchen, savedIds: Set<string>) {
   const s = clean(next);
   return {
     additions: s.book.filter(
       (r) =>
-        !savedIds.has(r.id) && (!r.id.startsWith("demo-") || s.plan.some((m) => m.id === r.id)),
+        !savedIds.has(r.id) &&
+        (!r.id.startsWith("demo-") || s.plan.some((m) => m.id === r.id)),
     ),
     dinners: s.plan,
     checks: s.checked,
   };
 }
-export async function loadKitchen(db: SupabaseClient, owner: string, selected: string) {
+export async function loadKitchen(
+  db: SupabaseClient,
+  owner: string,
+  selected: string,
+) {
   const { data, error } = await db.rpc("read_kitchen");
   if (error) throw error;
   return unpack(data, owner, selected);

@@ -29,7 +29,8 @@ export const recipes = [
     difficulty_level: "Easy",
     course: "Dinner",
     ingredients: "300 g pasta\n2 chicken breasts\n1 lemon",
-    instructions: "Cook the pasta.\nCook the chicken and combine with lemon and pasta.",
+    instructions:
+      "Cook the pasta.\nCook the chicken and combine with lemon and pasta.",
   },
   {
     id: "demo-bowl",
@@ -42,6 +43,7 @@ export const recipes = [
     difficulty_level: "Easy",
     course: "Lunch",
     ingredients: "1 can chickpeas\n2 cups spinach",
-    instructions: "Warm the chickpeas.\nServe with spinach and your favorite dressing.",
+    instructions:
+      "Warm the chickpeas.\nServe with spinach and your favorite dressing.",
   },
 ];

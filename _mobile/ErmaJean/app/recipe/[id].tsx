@@ -1,264 +1,183 @@
-import { useKitchenPreferences } from "@/hooks/use-kitchen-preferences";
-import { UpgradeSheet } from "@/components/redesign/upgrade-sheet";
-import { isAxiosError } from "axios";
-import { RecipeFormModal } from "@/components/RecipeFormModal";
-import { RecipeNotes } from "@/components/redesign/recipe-notes";
-import apiClient from "@/libs/api";
+import { useState, useEffect, useEffectEvent } from "react";
+import { Text, View, Share, Alert } from "react-native";
 import { Image } from "expo-image";
-import {
-  designPreview,
-  previewRecipes,
-  previewImages,
-} from "@/utils/design-preview";
-import { useEffect, useState } from "react";
-import { View, Text, Pressable, Share } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  Page,
-  Title,
-  S,
-  C,
-  Action,
-  Tip,
-  Status,
-} from "@/components/redesign/ui";
-import {
-  getRecipeById,
-  deleteRecipe,
-  updateRecipe,
-} from "@/services/recipeService";
-import { Recipe } from "@/types/config";
-export default function RecipeDetail() {
-  const { preferences } = useKitchenPreferences();
+import { Page, Title, S, Action } from "@/components/redesign/ui";
+import { useBox } from "@/kitchen/provider";
+import { artwork, photoJob } from "@/kitchen/bridge";
+import { datesFrom } from "@/kitchen/household";
+import { linesOf } from "@/kitchen/kitchen";
+import { today, Row, Chip, Input } from "@/kitchen/ui";
+export default function Recipe() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState("Ingredients");
-  const [checked, setChecked] = useState<number[]>([]);
-  const [upgrade, setUpgrade] = useState(false);
-  const [nutritionBusy, setNutritionBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  async function load() {
-    setLoading(true);
-    setError("");
+  const { state, owner, home, save, update } = useBox();
+  const [busy, set] = useState(false),
+    [plan, show] = useState(false);
+  const meal = state.book.find((r) => r.id === id),
+    image = artwork(id, home.photos),
+    star = home.favorites.includes(id);
+  async function photo(create: boolean) {
+    if (!meal || busy) return;
+    set(true);
     try {
-      const data = designPreview
-        ? previewRecipes.find((r) => r.id === id)
-        : await getRecipeById(id);
-      if (!data) throw Error("This recipe could not be found.");
-      setRecipe(data);
+      const uri = await photoJob(meal, owner, create);
+      if (uri) update({ photos: { [id]: uri } });
     } catch (e) {
-      setError(String(e));
+      Alert.alert(
+        "Photo unavailable",
+        e instanceof Error ? e.message : "Try later.",
+      );
     } finally {
-      setLoading(false);
+      set(false);
     }
   }
+  const resume = useEffectEvent(() => photo(false));
   useEffect(() => {
-    void load();
-  }, [id]);
+    if (meal && !image) {
+      const timer = setTimeout(() => void resume(), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [meal, image]);
+  if (!meal)
+    return (
+      <Page back="Recipes">
+        <Text style={S.body}>This recipe isn’t in your kitchen.</Text>
+      </Page>
+    );
+  const nutrients = Object.entries(meal).filter(
+    ([k, v]) =>
+      [
+        "protein",
+        "carbs",
+        "fat",
+        "sodium",
+        "calories",
+        "fiber",
+        "sugar",
+      ].includes(k) && typeof v === "number",
+  );
   return (
-    <Page back="Back">
-      <Status {...{ loading, error, onRetry: load }} />
-      {recipe && (
-        <>
-          {designPreview && previewImages[id] && (
-            <Image
-              source={previewImages[id]}
-              style={{ height: 230, borderRadius: 18 }}
-              contentFit="cover"
-            />
-          )}
-          <Text style={S.small}>YOUR KEEPER</Text>
-          <Title>{recipe.recipe_name}</Title>
-          <Text style={S.body}>{recipe.description}</Text>
-          <Text style={S.body}>
-            {recipe.total_time} · {recipe.difficulty_level} · Serves{" "}
-            {recipe.servings}
-          </Text>
-          <View style={S.row}>
-            {["Ingredients", "Steps", "Notes"].map((value) => (
-              <Pressable
-                key={value}
-                onPress={() => setTab(value)}
-                style={{
-                  flex: 1,
-                  minHeight: 48,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderBottomWidth: 2,
-                  borderColor: tab === value ? C.green : C.line,
-                }}
-              >
-                <Text style={S.body}>{value}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {tab !== "Notes" &&
-            (tab === "Ingredients" ? recipe.ingredients : recipe.instructions)
-              .split("\n")
-              .filter(Boolean)
-              .map((line, i) => (
-                <Pressable
-                  key={i}
-                  accessibilityRole={
-                    tab === "Ingredients" ? "checkbox" : undefined
-                  }
-                  accessibilityState={
-                    tab === "Ingredients"
-                      ? { checked: checked.includes(i) }
-                      : undefined
-                  }
-                  onPress={() =>
-                    tab === "Ingredients" &&
-                    setChecked(
-                      checked.includes(i)
-                        ? checked.filter((n) => n !== i)
-                        : [...checked, i],
-                    )
-                  }
-                  style={[S.row, { minHeight: 48, alignItems: "flex-start" }]}
-                >
-                  <Text style={S.body}>
-                    {tab === "Ingredients"
-                      ? checked.includes(i)
-                        ? "☑"
-                        : "□"
-                      : `${i + 1}.`}
-                  </Text>
-                  <Text
-                    style={[
-                      S.body,
-                      {
-                        flex: 1,
-                        textDecorationLine:
-                          tab === "Ingredients" && checked.includes(i)
-                            ? "line-through"
-                            : "none",
-                      },
-                    ]}
-                  >
-                    {line}
-                  </Text>
-                </Pressable>
-              ))}
-          {tab === "Notes" && <RecipeNotes recipeId={id} />}
-          <Action
-            secondary
-            label="Edit recipe"
-            onPress={() => setEditing(true)}
-          />
-          <RecipeFormModal
-            visible={editing}
-            initialRecipe={recipe}
-            onClose={() => setEditing(false)}
-            onSubmit={async (input) => {
-              if (designPreview)
-                throw Error("Preview only — no changes saved.");
-              setRecipe(await updateRecipe(id, input));
-              setEditing(false);
-            }}
-          />
-          <Tip>
-            Read it through, get your ingredients ready, then make it your own.
-          </Tip>
-          {preferences.nutrition && recipe.calories != null && (
-            <Text style={S.small}>
-              Estimated per serving: {recipe.calories} kcal ·{" "}
-              {recipe.protein ?? "—"}g protein. Check the recipe’s serving
-              basis.
-            </Text>
-          )}
-          {preferences.nutrition && recipe.calories == null && (
-            <Action
-              secondary
-              label={nutritionBusy ? "Estimating…" : "Estimate nutrition"}
-              disabled={nutritionBusy || designPreview}
-              onPress={async () => {
-                setNutritionBusy(true);
-                try {
-                  const estimates = await apiClient.post<
-                    never,
-                    Partial<Recipe>
-                  >("/recipes/macros", {
-                    recipeId: id,
-                    servings: recipe.servings,
-                  });
-                  setRecipe({ ...recipe, ...estimates });
-                } catch (e) {
-                  if (isAxiosError(e) && e.response?.status === 403)
-                    setUpgrade(true);
-                  setError(
-                    e instanceof Error
-                      ? e.message
-                      : "Could not estimate nutrition.",
-                  );
-                } finally {
-                  setNutritionBusy(false);
-                }
-              }}
-            />
-          )}
-          <Action
-            label="Let’s cook"
-            onPress={() => router.push(`/cook/${id}`)}
-          />
-          <Action
-            secondary
-            label="Add to plan"
-            onPress={() =>
-              router.push({
-                pathname: "/(tabs)/meal-plans",
-                params: { recipeId: id },
-              })
-            }
-          />
-          <Action
-            secondary
-            label="Share recipe"
-            onPress={() =>
-              void Share.share({
-                message: `${recipe.recipe_name}\n\n${recipe.ingredients}\n\n${recipe.instructions}`,
-              })
-            }
-          />
-          <Pressable
-            style={{ minHeight: 48, justifyContent: "center" }}
-            onPress={() => setConfirm(!confirm)}
-          >
-            <Text style={[S.small, { textAlign: "center", color: C.tomato }]}>
-              Delete recipe
-            </Text>
-          </Pressable>
-          {confirm && (
-            <View style={S.card}>
-              <Text style={S.body}>Delete this keeper permanently?</Text>
-              <Action
-                label="Yes, delete recipe"
-                onPress={async () => {
-                  try {
-                    if (designPreview) {
-                      setError("Preview only — no changes saved.");
-                      return;
-                    }
-                    await deleteRecipe(id);
-                    router.replace("/(tabs)/recipes");
-                  } catch (e) {
-                    setError(String(e));
-                  }
-                }}
-              />
-              <Action
-                secondary
-                label="Keep it"
-                onPress={() => setConfirm(false)}
-              />
-            </View>
-          )}
-        </>
+    <Page back="Kitchen">
+      {image ? (
+        <Image
+          source={image}
+          style={{ width: "100%", height: 240, borderRadius: 22 }}
+        />
+      ) : (
+        <Action
+          secondary
+          disabled={busy}
+          label={busy ? "Checking photo…" : "Generate photo · 1 credit"}
+          onPress={() => photo(true)}
+        />
       )}
-      <UpgradeSheet visible={upgrade} onClose={() => setUpgrade(false)} />
+      <Title>{meal.recipe_name}</Title>
+      <Text style={S.small}>
+        {meal.total_time} · Serves {meal.servings} · {meal.difficulty_level}
+      </Text>
+      {!!meal.description && <Text style={S.body}>{meal.description}</Text>}
+      <Action
+        label="Start cooking"
+        onPress={() => router.push({ pathname: "/cook/[id]", params: { id } })}
+      />
+      <Row>
+        <Chip
+          label={star ? "♥ Favorite" : "♡ Favorite"}
+          active={star}
+          onPress={() =>
+            update({
+              favorites: star
+                ? home.favorites.filter((v) => v !== id)
+                : [...home.favorites, id],
+            })
+          }
+        />
+        <Chip label="Plan dinner" active={plan} onPress={() => show(!plan)} />
+        <Chip
+          label="Share"
+          onPress={() =>
+            void Share.share({
+              message: [
+                meal.recipe_name,
+                "Serves " + meal.servings,
+                "Ingredients",
+                meal.ingredients,
+                "Directions",
+                meal.instructions,
+              ].join("\n"),
+            })
+          }
+        />
+      </Row>
+      {plan && (
+        <Row>
+          {datesFrom(today()).map((date) => {
+            const old = state.plan.find((p) => p.date === date);
+            const add = async () => {
+              if (
+                await save((k) => ({
+                  ...k,
+                  plan: [
+                    ...k.plan.filter((m) => m.date !== date),
+                    { date, id },
+                  ],
+                }))
+              )
+                router.push("/(tabs)/meal-plans");
+            };
+            return (
+              <Chip
+                key={date}
+                label={date.slice(5) + (old ? " · planned" : "")}
+                active={old?.id === id}
+                onPress={() =>
+                  old
+                    ? Alert.alert("Replace dinner and lunch plan?", date, [
+                        { text: "Cancel" },
+                        { text: "Replace", onPress: add },
+                      ])
+                    : add()
+                }
+              />
+            );
+          })}
+        </Row>
+      )}
+      <Input
+        label="Tags & notes · on this device"
+        value={home.tags[id] || ""}
+        onChange={(v) =>
+          update({ tags: { ...home.tags, [id]: v.slice(0, 1000) } })
+        }
+      />
+      <View style={S.card}>
+        <Text style={S.heading}>Ingredients</Text>
+        {linesOf(meal.ingredients).map((v, i) => (
+          <Text key={i} style={S.body}>
+            • {v}
+          </Text>
+        ))}
+      </View>
+      <Text style={S.heading}>Directions</Text>
+      {linesOf(meal.instructions).map((v, i) => (
+        <Text key={i} style={S.body}>
+          {i + 1}. {v}
+        </Text>
+      ))}
+      {!!nutrients.length && (
+        <Text style={S.small}>
+          Estimates per serving ·{" "}
+          {nutrients
+            .map(
+              ([k, v]) =>
+                k +
+                " " +
+                v +
+                (k === "sodium" ? " mg" : k === "calories" ? " kcal" : " g"),
+            )
+            .join(" · ")}
+        </Text>
+      )}
     </Page>
   );
 }

@@ -37,7 +37,12 @@ export const modes = [
   "Plan my week",
 ] as const;
 export type Mode = (typeof modes)[number];
-export function briefFor(h: Household, mode: Mode, notes: string, remaining: string) {
+export function briefFor(
+  h: Household,
+  mode: Mode,
+  notes: string,
+  remaining: string,
+) {
   return JSON.stringify({
     mode,
     servings: h.people,
@@ -48,11 +53,15 @@ export function briefFor(h: Household, mode: Mode, notes: string, remaining: str
     pantry: h.pantry,
     request: notes,
     ...(mode === "Use my leftovers" ? { leftovers: remaining } : {}),
-    ...(mode === "Surprise me" ? { inspiration: Math.random().toString(36).slice(2, 8) } : {}),
+    ...(mode === "Surprise me"
+      ? { inspiration: Math.random().toString(36).slice(2, 8) }
+      : {}),
   });
 }
 export function datesFrom(start: string) {
-  return Array.from({ length: 7 }, (_, i) => format(addDays(parseISO(start), i), "yyyy-MM-dd"));
+  return Array.from({ length: 7 }, (_, i) =>
+    format(addDays(parseISO(start), i), "yyyy-MM-dd"),
+  );
 }
 export function leftovers(state: Kitchen, today: string) {
   return state.plan.flatMap((m) => {
@@ -68,13 +77,21 @@ export function leftovers(state: Kitchen, today: string) {
     ];
   });
 }
-export function findRecipes(book: Kitchen["book"], h: Household, query: string, stars: boolean) {
+export function findRecipes(
+  book: Kitchen["book"],
+  h: Household,
+  query: string,
+  stars: boolean,
+) {
   const terms = query.toLowerCase().trim().split(/\s+/);
   return book.filter(
     (r) =>
       (!stars || h.favorites.includes(r.id)) &&
       terms.every((t) =>
-        [r.recipe_name, r.ingredients, r.course, h.tags[r.id]].join(" ").toLowerCase().includes(t),
+        [r.recipe_name, r.ingredients, r.course, h.tags[r.id]]
+          .join(" ")
+          .toLowerCase()
+          .includes(t),
       ),
   );
 }
@@ -85,7 +102,10 @@ export function suggestedWeek(book: Kitchen["book"], h: Household) {
     .map((s) => s.trim())
     .filter(Boolean);
   book = book.filter(
-    (r) => !blocked.some((a) => (r.ingredients + " " + r.recipe_name).toLowerCase().includes(a)),
+    (r) =>
+      !blocked.some((a) =>
+        (r.ingredients + " " + r.recipe_name).toLowerCase().includes(a),
+      ),
   );
   const words = (s: string) =>
     new Set(

@@ -1,4 +1,9 @@
-type Recipe = {id:string;servings:string;recipe_name:string;ingredients:string};
+type Recipe = {
+  id: string;
+  servings: string;
+  recipe_name: string;
+  ingredients: string;
+};
 export type Batch = {
   portions: number;
   packed: number;
@@ -56,7 +61,12 @@ function parse(line: string) {
     .replace(/[½¼¾⅓⅔⅛⅜⅝⅞]/g, (c) => " " + vulgar[c])
     .trim();
   const m = value.match(/^(?:(\d+)\s+)?(\d+\/\d+|\d+(?:\.\d+)?)\s+(.+)$/);
-  if (!m?.[2] || !m[3] || (m[1] && !m[2].includes("/")) || /^(?:to\s+\d|[-–—]|\d)/i.test(m[3]))
+  if (
+    !m?.[2] ||
+    !m[3] ||
+    (m[1] && !m[2].includes("/")) ||
+    /^(?:to\s+\d|[-–—]|\d)/i.test(m[3])
+  )
     return;
   const [n, d = "1"] = m[2].split("/");
   const qty = Number(m[1] || 0) + Number(n) / Number(d);
@@ -69,7 +79,10 @@ function parse(line: string) {
   let scale = 1;
   if (words.length > 1 && ["kg", "g", "ml", "l"].includes(unit)) {
     scale = unit === "kg" || unit === "l" ? 1000 : 1;
-    label = [unit === "kg" ? "g" : unit === "l" ? "ml" : unit, ...words.slice(1)].join(" ");
+    label = [
+      unit === "kg" ? "g" : unit === "l" ? "ml" : unit,
+      ...words.slice(1),
+    ].join(" ");
   }
   return { label, amount: scale * qty };
 }
@@ -85,7 +98,10 @@ function amount(q: number) {
   return String(Number(q.toPrecision(4)));
 }
 export function groupGroceries(rows: Purchase[]): Group[] {
-  const groups = new Map<string, { qty: number; label: string; sources: Purchase[] }>();
+  const groups = new Map<
+    string,
+    { qty: number; label: string; sources: Purchase[] }
+  >();
   for (const row of rows) {
     const p = parse(row.text),
       factor = row.factor ?? 1;
@@ -102,7 +118,9 @@ export function groupGroceries(rows: Purchase[]): Group[] {
   }
   return [...groups.values()].map((g) => {
     const label =
-      g.qty > 1 ? g.label.replace(/^(cup|can|clove|egg|onion|lemon|carrot)\b/, "$1s") : g.label;
+      g.qty > 1
+        ? g.label.replace(/^(cup|can|clove|egg|onion|lemon|carrot)\b/, "$1s")
+        : g.label;
     return {
       sources: g.sources,
       text: g.qty ? amount(g.qty) + " " + label : g.label,
@@ -121,7 +139,11 @@ export function linesOf(value: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
-export function purchases(recipe: Recipe, id: string, batch?: Batch): Purchase[] {
+export function purchases(
+  recipe: Recipe,
+  id: string,
+  batch?: Batch,
+): Purchase[] {
   const target = batch ? batch.portions + batch.packed : null;
   const serves = parseInt(recipe.servings) || 1;
   return linesOf(recipe.ingredients)
@@ -133,7 +155,9 @@ export function purchases(recipe: Recipe, id: string, batch?: Batch): Purchase[]
       recipe: recipe.recipe_name,
       factor: target ? target / serves : 1,
     }))
-    .filter((r) => !r.text.endsWith(":") && !/^Leftover on hand:/i.test(r.text));
+    .filter(
+      (r) => !r.text.endsWith(":") && !/^Leftover on hand:/i.test(r.text),
+    );
 }
 export function balance(b: Batch) {
   return (b.actual ?? b.packed) - b.packed;
@@ -161,16 +185,24 @@ export function pantryGroups(rows: Purchase[], pantry: string) {
           : amount(left) +
             " " +
             (left > 1
-              ? p.label.replace(/^(cup|can|clove|egg|onion|lemon|carrot)\b/, "$1s")
+              ? p.label.replace(
+                  /^(cup|can|clove|egg|onion|lemon|carrot)\b/,
+                  "$1s",
+                )
               : p.label),
     };
   });
 }
 export function aisle(text: string) {
   if (/\b(frozen|ice cream)\b/i.test(text)) return "Frozen";
-  if (/\b(cans?|dried|stock|broth|sauce|powder|oil|flour|vinegar)\b/i.test(text)) return "Pantry";
-  if (/\b(eggs?|milk|cheese|butter|yogurt|cream|cheddar)\b/i.test(text)) return "Dairy & eggs";
-  if (/\b(chicken|beef|pork|salmon|shrimp|turkey|fish)\b/i.test(text)) return "Meat & seafood";
+  if (
+    /\b(cans?|dried|stock|broth|sauce|powder|oil|flour|vinegar)\b/i.test(text)
+  )
+    return "Pantry";
+  if (/\b(eggs?|milk|cheese|butter|yogurt|cream|cheddar)\b/i.test(text))
+    return "Dairy & eggs";
+  if (/\b(chicken|beef|pork|salmon|shrimp|turkey|fish)\b/i.test(text))
+    return "Meat & seafood";
   if (
     /\b(spinach|carrots?|onions?|garlic|lemons?|limes?|tomato(?:es)?|avocados?|potato(?:es)?|broccoli|mushrooms?|peppers?|cilantro|basil|apples?|bananas?)\b/i.test(
       text,

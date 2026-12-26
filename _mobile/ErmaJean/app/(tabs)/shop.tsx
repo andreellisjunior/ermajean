@@ -1,266 +1,134 @@
-import { designPreview } from "@/utils/design-preview";
-import { useCallback, useState } from "react";
-import { View, Text, Pressable, Share } from "react-native";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import * as Crypto from "expo-crypto";
-import {
-  deriveShoppingItems,
-  loadShoppingItems,
-  saveShoppingItem,
-} from "@/services/shoppingService";
-import {
-  Page,
-  Title,
-  S,
-  C,
-  Action,
-  Tip,
-  Status,
-  Field,
-} from "@/components/redesign/ui";
-import { getRecipes } from "@/services/recipeService";
-import { getMealPlans } from "@/services/mealPlanService";
-import { getWeekStart, getWeekEnd } from "@/utils/dateUtils";
-import { formatShoppingList } from "@/utils/shoppingListUtils";
-import { ShoppingListItem } from "@/types/config";
-
+import { useState } from "react";
+import { Text, View, Pressable, Share } from "react-native";
+import { router } from "expo-router";
+import { Page, Title, S, Action, C } from "@/components/redesign/ui";
+import { useBox } from "@/kitchen/provider";
+import { purchases, pantryGroups, aisle } from "@/kitchen/kitchen";
+import { today, Row, Chip, Input } from "@/kitchen/ui";
+import { datesFrom } from "@/kitchen/household";
 export default function Shop() {
-  const { week } = useLocalSearchParams<{ week?: string }>();
-  const [items, setItems] = useState<ShoppingListItem[]>([]);
-  const [key, setKey] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [bought, setBought] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [newItem, setNewItem] = useState("");
-  const [count, setCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const date = week ? new Date(week + "T12:00:00") : new Date();
-      if (designPreview) {
-        setItems([
-          {
-            id: "preview-spinach",
-            ingredient: "Spinach",
-            quantity: "1",
-            unit: "bag",
-            category: "Produce",
-            checked: false,
-          },
-          {
-            id: "preview-peppers",
-            ingredient: "Bell peppers",
-            quantity: "2",
-            unit: "",
-            category: "Produce",
-            checked: false,
-          },
-          {
-            id: "preview-chicken",
-            ingredient: "Chicken",
-            quantity: "2",
-            unit: "lb",
-            category: "Meat & Seafood",
-            checked: false,
-          },
-          {
-            id: "preview-rice",
-            ingredient: "Rice",
-            quantity: "1",
-            unit: "bag",
-            category: "Pantry",
-            checked: false,
-          },
-        ]);
-        setCount(3);
-        return;
-      }
-      const start = getWeekStart(date);
-      const weekKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
-      setKey(weekKey);
-      const [recipes, meals] = await Promise.all([
-        getRecipes(),
-        getMealPlans(start, getWeekEnd(date)),
-      ]);
-      setItems(
-        await loadShoppingItems(
-          weekKey,
-          deriveShoppingItems(meals, new Map(recipes.map((r) => [r.id, r]))),
-        ),
-      );
-      setCount(meals.length);
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [week]);
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-  async function update(next: ShoppingListItem[]) {
-    const previous = items;
-    const changed = next.filter(
-      (item) =>
-        !previous.some((p) => p.id === item.id && p.checked === item.checked),
+  const { state, home, status, save, update } = useBox();
+  const [all, scope] = useState(false),
+    [hide, filter] = useState(false),
+    [pantry, open] = useState(false);
+  const days = datesFrom(today());
+  const rows = state.plan
+    .filter((m) => (all ? m.date >= days[0] : days.includes(m.date)))
+    .flatMap((m) =>
+      purchases(
+        state.book.find((r) => r.id === m.id)!,
+        m.date,
+        m.batch,
+      ),
     );
-    setItems(next);
-    if (designPreview) return;
-    setSaving(true);
-    setError("");
-    try {
-      for (const item of changed) await saveShoppingItem(key, item);
-    } catch (e) {
-      setItems(previous);
-      setError(String(e));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const visible = items.filter((i) => i.checked === bought);
+  const groups = pantryGroups(rows, home.pantry).map((g) => ({
+    ...g,
+    section: g.covered ? "In your pantry" : aisle(g.text),
+    done: g.sources.every((s) => state.checked.includes(s.key)),
+  }));
+  const needed = groups.filter((g) => !g.done && !g.covered);
+  const sections = [
+    ...new Set((hide ? needed : groups).map((g) => g.section)),
+  ].sort();
   return (
     <Page>
-      <Title>Check the fridge{"\n"}first, boss.</Title>
-      <Tip>You might have dinner halfway handled.</Tip>
-      <View
-        style={[S.row, { backgroundColor: C.sage, borderRadius: 28, gap: 0 }]}
-      >
-        {[false, true].map((value) => (
-          <Pressable
-            key={String(value)}
-            onPress={() => setBought(value)}
-            style={{
-              flex: 1,
-              minHeight: 50,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 28,
-              backgroundColor: bought === value ? C.tomato : "transparent",
-            }}
-          >
-            <Text
-              style={[S.body, { color: bought === value ? C.white : C.ink }]}
-            >
-              {value ? "Got it" : "To buy"} (
-              {items.filter((i) => i.checked === value).length})
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <Status {...{ loading, error, onRetry: load }} />
-      {Array.from(new Set(visible.map((i) => i.category))).map((category) => (
-        <View
-          key={category}
-          style={{
-            borderWidth: 1,
-            borderColor: C.line,
-            borderRadius: 16,
-            overflow: "hidden",
-          }}
-        >
-          <Text
-            style={[
-              S.body,
-              { padding: 12, backgroundColor: C.sage, fontWeight: "700" },
-            ]}
-          >
-            {category}
-          </Text>
-          {visible
-            .filter((i) => i.category === category)
-            .map((item) => (
-              <Pressable
-                disabled={saving}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: item.checked }}
-                key={item.id}
-                onPress={() =>
-                  void update(
-                    items.map((i) =>
-                      i.id === item.id ? { ...i, checked: !i.checked } : i,
-                    ),
-                  )
-                }
-                style={[
-                  S.row,
-                  {
-                    padding: 16,
-                    minHeight: 60,
-                    borderTopColor: C.line,
-                    borderTopWidth: 1,
-                  },
-                ]}
-              >
-                <Text style={[S.body, { fontSize: 24 }]}>
-                  {item.checked ? "☑" : "□"}
-                </Text>
-                <Text style={[S.body, { flex: 1 }]}>{item.ingredient}</Text>
-                <Text style={S.small}>
-                  {item.quantity} {item.unit}
-                </Text>
-              </Pressable>
-            ))}
-        </View>
-      ))}
-      {!loading && !visible.length && (
-        <Text style={S.body}>
-          {bought
-            ? "Check off items as you go."
-            : "All clear. Add meals to your plan or write an item below."}
-        </Text>
-      )}
-      {adding && (
-        <Field
-          placeholder="e.g. Spinach, 1 bag"
-          accessibilityLabel="Shopping item"
-          value={newItem}
-          onChangeText={setNewItem}
+      <Title>Shopping list</Title>
+      <Row>
+        <Chip label="Next 7 days" active={!all} onPress={() => scope(false)} />
+        <Chip label="Upcoming" active={all} onPress={() => scope(true)} />
+      </Row>
+      <Text style={S.body}>
+        {needed.length} to pick up · {status}
+      </Text>
+      <Row>
+        <Chip label="Needed only" active={hide} onPress={() => filter(!hide)} />
+        <Chip label="Pantry" active={pantry} onPress={() => open(!pantry)} />
+      </Row>
+      {pantry && (
+        <Input
+          lines
+          label="On hand · one quantity and ingredient per line"
+          value={home.pantry}
+          onChange={(v) => update({ pantry: v.slice(0, 1000) })}
         />
       )}
-      <Action
-        secondary
-        disabled={saving || loading}
-        label={adding ? "Save item" : "+ Add an item"}
-        onPress={() => {
-          if (!adding) {
-            setAdding(true);
-            return;
+      {needed.length > 0 && (
+        <Action
+          secondary
+          label="Share shopping list"
+          onPress={() =>
+            void Share.share({
+              message: sections
+                .map((s) =>
+                  [
+                    s,
+                    ...needed
+                      .filter((g) => g.section === s)
+                      .map((g) => "• " + g.text),
+                  ].join("\n"),
+                )
+                .filter((s) => s.includes("\n"))
+                .join("\n\n"),
+            })
           }
-          if (!newItem.trim()) return;
-          void update([
-            ...items,
-            {
-              id: `manual:${Crypto.randomUUID()}`,
-              ingredient: newItem.trim(),
-              quantity: "",
-              unit: "",
-              category: "Other",
-              checked: false,
-            },
-          ]);
-          setNewItem("");
-          setAdding(false);
-        }}
-      />
-      <Text style={[S.small, { textAlign: "center" }]}>
-        From {count} planned meals ·{" "}
-        {designPreview ? "Preview only" : "Synced to your account"}
-      </Text>
-      <Action
-        label="Share list"
-        disabled={!items.length}
-        onPress={() => {
-          void Share.share({ message: formatShoppingList(items) }).catch(() =>
-            setError("Could not share your list. Try again."),
-          );
-        }}
-      />
+        />
+      )}
+      {!groups.length ? (
+        <Action
+          label="Plan dinners to start"
+          onPress={() => router.push("/(tabs)/meal-plans")}
+        />
+      ) : (
+        !needed.length && <Text style={S.heading}>All set!</Text>
+      )}
+      {sections.map((s) => (
+        <View key={s} style={S.card}>
+          <Text style={S.heading}>{s}</Text>
+          {groups
+            .filter((g) => g.section === s)
+            .map((g) => {
+              const keys = g.sources.map((v) => v.key);
+              return (
+                <Pressable
+                  key={keys[0]}
+                  disabled={g.covered}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: g.done || g.covered }}
+                  style={{
+                    paddingVertical: 10,
+                    gap: 4,
+                    borderTopWidth: 1,
+                    borderColor: C.line,
+                  }}
+                  onPress={() =>
+                    save((k) => ({
+                      ...k,
+                      checked: g.done
+                        ? k.checked.filter((v) => !keys.includes(v))
+                        : [...k.checked, ...keys],
+                    }))
+                  }
+                >
+                  <Text
+                    style={[
+                      S.body,
+                      g.done && { textDecorationLine: "line-through" },
+                    ]}
+                  >
+                    {g.done || g.covered ? "✓  " : "○  "}
+                    {g.text}
+                  </Text>
+                  <Text style={S.small}>
+                    {g.original && !g.covered
+                      ? "From " + g.original + " · "
+                      : ""}
+                    {[...new Set(g.sources.map((v) => v.recipe))].join(", ")}
+                  </Text>
+                </Pressable>
+              );
+            })}
+        </View>
+      ))}
     </Page>
   );
 }

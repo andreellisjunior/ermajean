@@ -30,10 +30,14 @@ function decode(s: string) {
 function instructions(value: unknown, depth = 0): string[] {
   if (depth > 12) return [];
   if (typeof value === "string") return [decode(value)];
-  if (Array.isArray(value)) return value.flatMap((x) => instructions(x, depth + 1));
+  if (Array.isArray(value))
+    return value.flatMap((x) => instructions(x, depth + 1));
   if (value && typeof value === "object") {
     const o = value as Record<string, unknown>;
-    return instructions(o["itemListElement"] || o["text"] || o["name"], depth + 1);
+    return instructions(
+      o["itemListElement"] || o["text"] || o["name"],
+      depth + 1,
+    );
   }
   return [];
 }
@@ -68,9 +72,14 @@ function structured(
 ): (Draft & { sourceImage?: string | undefined }) | undefined {
   if (!v || typeof v !== "object" || depth > 12) return;
   const o = v as Record<string, unknown>;
-  if ([o["@type"]].flat().includes("Recipe") || Array.isArray(o["recipeIngredient"])) {
+  if (
+    [o["@type"]].flat().includes("Recipe") ||
+    Array.isArray(o["recipeIngredient"])
+  ) {
     const count = String(o["recipeYield"] || "").match(/\d+/)?.[0] || "";
-    const mins = String(o["totalTime"] || "").match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/);
+    const mins = String(o["totalTime"] || "").match(
+      /^PT(?:(\d+)H)?(?:(\d+)M)?$/,
+    );
     const time = mins ? Number(mins[1] || 0) * 60 + Number(mins[2] || 0) : 0;
     return {
       ...blankRecipe,
@@ -89,7 +98,8 @@ function structured(
   return undefined;
 }
 export function importRecipe(raw: string) {
-  if (raw.length > 2500000) throw Error("Choose a smaller recipe file (2.5 MB maximum).");
+  if (raw.length > 2500000)
+    throw Error("Choose a smaller recipe file (2.5 MB maximum).");
   const s = raw.trim();
   if (!s) throw Error("Paste a recipe or choose a file.");
   if (/^https?:\/\/\S+$/.test(s))
@@ -97,7 +107,9 @@ export function importRecipe(raw: string) {
   if (/^[{[<]/.test(s)) {
     const chunks = s.startsWith("<")
       ? Array.from(
-          s.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script\s*>/gi),
+          s.matchAll(
+            /<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script\s*>/gi,
+          ),
           (m) => m[1] ?? "",
         )
       : [s];
@@ -119,10 +131,13 @@ export function importRecipe(raw: string) {
     .filter(Boolean);
   const start = rows.findIndex((v) => /^ingredients?\s*:?$/i.test(v));
   const steps = rows.findIndex((v) =>
-    /^(?:directions|instructions|steps|method|preparation|how to make it)\s*:?$/i.test(v),
+    /^(?:directions|instructions|steps|method|preparation|how to make it)\s*:?$/i.test(
+      v,
+    ),
   );
   const yieldLine = /^(?:serves|yield|servings)\s*:?\s*(\d+)/i;
-  const servings = rows.find((v) => yieldLine.test(v))?.match(yieldLine)?.[1] || "";
+  const servings =
+    rows.find((v) => yieldLine.test(v))?.match(yieldLine)?.[1] || "";
   return {
     ...blankRecipe,
     recipe_name: start === 0 ? "" : (rows[0] ?? ""),

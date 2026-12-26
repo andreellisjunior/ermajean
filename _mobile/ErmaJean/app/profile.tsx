@@ -1,242 +1,208 @@
-import { getEntitlements, Entitlements } from "@/services/entitlementService";
-import { useKitchenPreferences } from "@/hooks/use-kitchen-preferences";
-import { Sheet } from "@/components/redesign/sheet";
-import { designPreview } from "@/utils/design-preview";
-import { useEffect, useState } from "react";
-import { Text, View, Linking, Switch, Platform } from "react-native";
+import { File, Paths } from "expo-file-system";
+import { shareAsync } from "expo-sharing";
+import { useState, useEffect } from "react";
+import { Text, View, Alert, Switch } from "react-native";
 import { router } from "expo-router";
-import {
-  Page,
-  Title,
-  S,
-  C,
-  Field,
-  Action,
-  Tip,
-  Status,
-} from "@/components/redesign/ui";
-import { getProfile, updateMacroGoals } from "@/services/profileService";
-import { Profile } from "@/types/config";
-import { GoalsFormModal } from "@/components/GoalsFormModal";
-import { supabase } from "@/libs/supabase";
-export default function ProfileScreen() {
-  const {
-    preferences,
-    save: savePreferences,
-    error: preferenceError,
-  } = useKitchenPreferences();
-  const [settings, setSettings] = useState<"dietary" | "notifications" | null>(
-    null,
-  );
-  const [dietary, setDietary] = useState("");
-  const [settingsError, setSettingsError] = useState("");
-  const [entitlements, setEntitlements] = useState<Entitlements | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [editing, setEditing] = useState(false);
-  async function load() {
-    setLoading(true);
-    setError("");
+import Storage from "@react-native-async-storage/async-storage";
+import { supabase, configured } from "@/libs/supabase";
+import { Page, Title, S, Action } from "@/components/redesign/ui";
+import { useBox } from "@/kitchen/provider";
+import { readGuest } from "@/kitchen/sync";
+import { request } from "@/kitchen/bridge";
+import { Chip, Row, Input } from "@/kitchen/ui";
+import Subscription from "@/kitchen/Subscription";
+type Usage = {
+  plan: string;
+  limits: { recipe: number; image: number };
+  used: { recipe: number; image: number };
+  textReady: boolean;
+  photoReady: boolean;
+};
+export default function Profile() {
+  const { home, state, owner, status, conflict, save, sync, update } = useBox();
+  const [usage, set] = useState<Usage>();
+  useEffect(() => {
+    void request<Usage>({ action: "usage" })
+      .then(set)
+      .catch(() => {});
+  }, []);
+  async function backup() {
+    const file = new File(Paths.cache, "ermajean-kitchen.json");
     try {
-      if (!designPreview)
-        void getEntitlements()
-          .then(setEntitlements)
-          .catch(() => setEntitlements(null));
-      setProfile(
-        designPreview
-          ? {
-              name: "Jordan",
-              email: "Design preview",
-              has_access: false,
-              protein_goal: 100,
-            }
-          : await getProfile(),
+      const photos = Object.fromEntries(
+        Object.entries(home.photos).filter(([, uri]) =>
+          uri.startsWith("https://"),
+        ),
       );
-    } catch (e) {
-      setError(String(e));
+      file.write(
+        JSON.stringify({ ...state, household: { ...home, photos } }, null, 2),
+      );
+      await shareAsync(file.uri, {
+        mimeType: "application/json",
+        UTI: "public.json",
+      });
+    } catch {
+      Alert.alert("Could not share this kitchen.");
     } finally {
-      setLoading(false);
+      if (file.exists) file.delete();
     }
   }
-  useEffect(() => {
-    void load();
-  }, []);
+  async function copy() {
+    try {
+      const raw = await Storage.getItem("ej:mobile:v2:guest");
+      if (!raw) return Alert.alert("No guest recipes on this device.");
+      const guest = readGuest(JSON.stringify(JSON.parse(raw).state));
+      const additions = guest.book.filter(
+        (m) =>
+          !m.id.startsWith("demo-") && !state.book.some((r) => r.id === m.id),
+      );
+      if (!additions.length) return Alert.alert("No new guest recipes.");
+      Alert.alert(
+        "Copy " + additions.length + " recipes to your account?",
+        "These will sync across devices. Your guest kitchen stays here.",
+        [
+          { text: "Cancel" },
+          {
+            text: "Copy",
+            onPress: () =>
+              void save((k) => ({ ...k, book: [...additions, ...k.book] })),
+          },
+        ],
+      );
+    } catch {
+      Alert.alert("Could not open the guest kitchen.");
+    }
+  }
   return (
     <Page back="Kitchen">
-      <Title>Your kitchen.{"\n"}Your pace.</Title>
-      <Status {...{ loading, error, onRetry: load }} />
-      {profile && (
-        <>
-          <View style={S.card}>
-            <Text style={S.heading}>{profile.name || "Your account"}</Text>
-            <Text style={S.body}>{profile.email}</Text>
-          </View>
-          <Text style={S.heading}>Fuel for your day</Text>
-          {!!preferenceError && (
-            <Text
-              accessibilityRole="alert"
-              style={[S.body, { color: C.tomato }]}
-            >
-              {preferenceError}
-            </Text>
-          )}
-          <View style={[S.card, S.row]}>
-            <Text style={[S.body, { flex: 1 }]}>Show nutrition estimates</Text>
-            <Switch
-              accessibilityLabel="Show nutrition estimates on this device"
-              value={preferences.nutrition}
-              trackColor={{ true: C.green }}
-              onValueChange={(value) =>
-                void savePreferences({
-                  ...preferences,
-                  nutrition: value,
-                }).catch((e) => setError(String(e)))
-              }
-            />
-          </View>
-          <View style={S.card}>
-            <Text style={S.body}>
-              Protein goal: {profile.protein_goal ?? "Not set"}
-              {profile.protein_goal ? "g" : ""}
-            </Text>
-            <Text style={S.small}>
-              Set what works for you. Nutrition estimates are a guide, never a
-              score.
-            </Text>
-            <Action
-              secondary
-              label="Edit nutrition goals"
-              onPress={() => setEditing(true)}
-            />
-          </View>
+      <Title>My kitchen</Title>
+      <View style={S.card}>
+        <Text style={S.heading}>
+          {owner === "guest" ? "Guest kitchen" : "My account"}
+        </Text>
+        <Text style={S.body}>{status}</Text>
+        {owner === "guest" ? (
           <Action
-            secondary
-            label="Dietary preferences"
-            onPress={() => {
-              setDietary(preferences.dietary);
-              setSettingsError("");
-              setSettings("dietary");
-            }}
-          />
-          <Action
-            secondary
-            label="Notifications"
-            onPress={() => setSettings("notifications")}
-          />
-          <Tip>A little structure. Plenty of room for real life.</Tip>
-          <View style={S.card}>
-            <Text style={S.body}>
-              Subscription ·{" "}
-              {designPreview ? "Free" : (entitlements?.plan ?? "Unavailable")}
-            </Text>
-            <Action
-              secondary
-              label="Manage on the website"
-              onPress={() =>
-                void Linking.openURL("https://ermajean.com/dashboard")
-              }
-            />
-          </View>
-          <Action
-            secondary
-            label="Help & support"
-            onPress={() => void Linking.openURL("mailto:support@ermajean.com")}
-          />
-          <Action
-            secondary
-            label="Privacy"
-            onPress={() =>
-              void Linking.openURL("https://ermajean.com/privacy-policy")
+            disabled={!configured}
+            label={
+              configured
+                ? "Sign in or create account"
+                : "Sign-in not configured"
             }
+            onPress={() => router.push("/(auth)/sign-in")}
           />
-          <Action
-            secondary
-            label="Sign out"
-            onPress={async () => {
-              const { error } = await supabase.auth.signOut();
-              if (error) setError(error.message);
-              else router.replace("/(auth)/sign-in");
-            }}
-          />
-          <GoalsFormModal
-            visible={editing}
-            onClose={() => setEditing(false)}
-            currentGoals={{
-              calories: profile.calorie_goal ?? 2000,
-              protein: profile.protein_goal ?? 100,
-              carbs: profile.carb_goal ?? 250,
-              fat: profile.fat_goal ?? 65,
-            }}
-            onSave={async (goals) => {
-              if (designPreview)
-                throw Error("Preview only — no changes saved.");
-              setProfile(await updateMacroGoals(goals));
-              setEditing(false);
-            }}
-          />
-        </>
-      )}
-      <Sheet
-        visible={!!settings}
-        onClose={() => setSettings(null)}
-        title={
-          settings === "dietary" ? "Your kitchen preferences" : "Notifications"
-        }
-      >
-        {settings === "dietary" ? (
+        ) : (
           <>
-            <Text style={S.body}>
-              Add preferences to prefill your next dinner request. Check every
-              AI suggestion for allergens.
-            </Text>
-            <Field
-              multiline
-              accessibilityLabel="Dietary preferences"
-              value={dietary}
-              onChangeText={setDietary}
-              placeholder="No dairy, mild spice…"
-            />
-            <Text style={S.small}>Saved on this device for your account.</Text>
-            {!!settingsError && (
-              <Text
-                accessibilityRole="alert"
-                style={[S.body, { color: C.tomato }]}
-              >
-                {settingsError}
-              </Text>
+            {conflict ? (
+              <>
+                <Text style={S.small}>
+                  Choose which dinners to keep on conflicting days. Other
+                  changes will be combined.
+                </Text>
+                <Action
+                  label="Keep this device’s dinners"
+                  onPress={() => sync("device")}
+                />
+                <Action
+                  secondary
+                  label="Keep cloud dinners"
+                  onPress={() => sync("cloud")}
+                />
+              </>
+            ) : (
+              <Action label="Sync now" onPress={() => sync()} />
             )}
+            <Action secondary label="Copy guest recipes" onPress={copy} />
             <Action
-              label="Save preferences"
+              secondary
+              label="Sign out"
               onPress={async () => {
-                try {
-                  await savePreferences({
-                    ...preferences,
-                    dietary: dietary.trim(),
-                  });
-                  setSettings(null);
-                } catch (e) {
-                  setSettingsError(String(e));
-                }
+                const { error } = await supabase.auth.signOut({
+                  scope: "local",
+                });
+                if (error) Alert.alert(error.message);
+                else router.replace("/(tabs)");
               }}
             />
           </>
-        ) : (
-          <>
-            <Text style={S.body}>
-              Control ErmaJean notifications in your device settings. Reminder
-              scheduling is not available in this version.
-            </Text>
-            {Platform.OS !== "web" && (
-              <Action
-                label="Open device settings"
-                onPress={() => void Linking.openSettings()}
-              />
-            )}
-            <Action secondary label="Done" onPress={() => setSettings(null)} />
-          </>
         )}
-      </Sheet>
+      </View>
+      <Action
+        secondary
+        label="Export kitchen data"
+        onPress={() =>
+          Alert.alert(
+            "Share kitchen data?",
+            "Includes recipes, shopping checks, plans and household preferences, including allergies. Local photo files are excluded.",
+            [
+              { text: "Cancel" },
+              { text: "Choose destination", onPress: backup },
+            ],
+          )
+        }
+      />
+      <Text style={S.heading}>Around the table</Text>
+      <Text style={S.small}>
+        Preferences, tags, pantry and photos stay on this device. Recipes,
+        dinner plans and shopping checks sync when signed in.
+      </Text>
+      <Row>
+        <Chip
+          label="−"
+          onPress={() => update({ people: Math.max(1, home.people - 1) })}
+        />
+        <Text style={S.heading}>{home.people} servings</Text>
+        <Chip
+          label="+"
+          onPress={() => update({ people: Math.min(100, home.people + 1) })}
+        />
+      </Row>
+      {(["allergies", "diet", "skill", "budget", "pantry"] as const).map(
+        (k) => (
+          <Input
+            key={k}
+            label={
+              k === "pantry"
+                ? "Pantry · one item with quantity per line"
+                : k === "allergies"
+                  ? "Avoid · separate with commas"
+                  : k.toUpperCase()
+            }
+            value={home[k]}
+            lines={k === "pantry"}
+            onChange={(s) => update({ [k]: s.slice(0, 1000) })}
+          />
+        ),
+      )}
+      <View style={S.card}>
+        <Text style={S.heading}>Recipe studio</Text>
+        <Row>
+          <Switch
+            accessibilityLabel="Photos on save"
+            value={home.auto}
+            onValueChange={(auto) => update({ auto })}
+          />
+          <Text style={S.small}>Photo on single draft save</Text>
+        </Row>
+        <Text style={S.body}>
+          {usage
+            ? usage.plan +
+              " · Today (UTC)\n" +
+              usage.used.recipe +
+              "/" +
+              usage.limits.recipe +
+              " recipes · " +
+              usage.used.image +
+              "/" +
+              usage.limits.image +
+              " photos\nRecipes " +
+              (usage.textReady ? "ready" : "offline") +
+              " · Photos " +
+              (usage.photoReady ? "ready" : "offline")
+            : "Kitchen service offline. Manual recipes and planning still work."}
+        </Text>
+        <Subscription />
+      </View>
     </Page>
   );
 }

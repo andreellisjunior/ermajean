@@ -1,131 +1,92 @@
+import { useState } from "react";
+import { FlatList, View, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Recipe } from "@/types/config";
-import { designPreview } from "@/utils/design-preview";
-import { useCallback, useState } from "react";
-import { View, Text, Pressable, FlatList } from "react-native";
+import { router } from "expo-router";
+import { useBox } from "@/kitchen/provider";
+import { findRecipes } from "@/kitchen/household";
 import {
-  Brand,
-  Title,
-  S,
   C,
-  Field,
+  S,
+  Title,
+  Brand,
   Action,
   RecipeCard,
-  Status,
-  Tip,
+  Field,
 } from "@/components/redesign/ui";
-import { useRecipes } from "@/hooks/use-kitchen";
-import { RecipeFormModal } from "@/components/RecipeFormModal";
-import { createRecipe } from "@/services/recipeService";
-export default function Recipes() {
-  const { recipes, loading, error, load } = useRecipes();
-  const [query, setQuery] = useState("");
-  const [quick, setQuick] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const filtered = recipes.filter(
+import { Chip, Row } from "@/kitchen/ui";
+export default function Library() {
+  const { state, home } = useBox();
+  const [q, search] = useState(""),
+    [stars, favorite] = useState(false),
+    [quick, fast] = useState(false);
+  const rows = findRecipes(state.book, home, q, stars).filter(
     (r) =>
-      (r.recipe_name + " " + r.ingredients)
-        .toLowerCase()
-        .includes(query.toLowerCase()) &&
-      (!quick ||
-        (!/hour|hr|h\b/i.test(r.total_time) && parseInt(r.total_time) <= 30)),
-  );
-  const renderRecipe = useCallback(
-    ({ item }: { item: Recipe }) => (
-      <View style={{ flex: 1, maxWidth: "50%", padding: 6 }}>
-        <RecipeCard compact recipe={item} />
-      </View>
-    ),
-    [],
+      !quick ||
+      (!/hour|hr|h\b/i.test(r.total_time) && parseInt(r.total_time) <= 30),
   );
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: C.oat }}
       edges={["top", "left", "right"]}
+      style={{ flex: 1, backgroundColor: C.oat }}
     >
       <FlatList
-        data={filtered}
+        data={rows}
+        keyExtractor={(r) => r.id}
         numColumns={2}
-        keyExtractor={(item) => item.id}
-        renderItem={renderRecipe}
-        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           padding: 16,
-          paddingBottom: 30,
-          maxWidth: 620,
+          maxWidth: 640,
           width: "100%",
           alignSelf: "center",
+          paddingBottom: 48,
         }}
+        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <View style={{ gap: 20, padding: 6, paddingBottom: 20 }}>
+          <View style={{ gap: 15, padding: 6, marginBottom: 10 }}>
             <Brand />
-            {designPreview && (
-              <Text style={[S.small, { color: C.tomato }]}>
-                DESIGN PREVIEW · Illustrative sample data
-              </Text>
-            )}
-            <Title>The keepers.</Title>
-            <Text style={S.body}>Good dinners worth repeating.</Text>
+            <Title>Your keepers</Title>
             <Field
-              accessibilityLabel="Search your recipes"
-              placeholder="Search your recipes"
-              value={query}
-              onChangeText={setQuery}
+              value={q}
+              onChangeText={search}
+              placeholder="Name, ingredient or tag"
+              accessibilityLabel="Search recipes"
             />
-            <View style={S.row}>
-              {[false, true].map((value) => (
-                <Pressable
-                  accessibilityRole="radio"
-                  aria-checked={quick === value}
-                  accessibilityState={{ checked: quick === value }}
-                  key={String(value)}
-                  onPress={() => setQuick(value)}
-                  style={{
-                    padding: 14,
-                    borderRadius: 24,
-                    backgroundColor: quick === value ? C.green : C.sage,
-                  }}
-                >
-                  <Text
-                    style={[
-                      S.body,
-                      { color: quick === value ? C.white : C.ink },
-                    ]}
-                  >
-                    {value ? "Quick" : "All"}
-                  </Text>
-                </Pressable>
-              ))}
-              <View style={{ flex: 1 }}>
-                <Action label="+ Add recipe" onPress={() => setAdding(true)} />
-              </View>
-            </View>
-            <Status {...{ loading, error, onRetry: load }} />
-            {!loading && !error && !filtered.length && (
-              <Text style={S.body}>
-                {query
-                  ? "No matches. Try another ingredient."
-                  : "A little empty in here. Save your first good dinner."}
-              </Text>
-            )}
+            <Row>
+              <Chip
+                label="Favorites"
+                active={stars}
+                onPress={() => favorite(!stars)}
+              />
+              <Chip
+                label="30 min or less"
+                active={quick}
+                onPress={() => fast(!quick)}
+              />
+            </Row>
+            <Action
+              label="Create a recipe"
+              onPress={() => router.push("/generate-modal")}
+            />
+            <Row>
+              <Chip
+                label="Import or scan"
+                onPress={() => router.push("/generate-modal?mode=import")}
+              />
+              <Chip
+                label="Type it in"
+                onPress={() => router.push("/generate-modal?mode=manual")}
+              />
+            </Row>
           </View>
         }
-        ListFooterComponent={
-          <View style={{ padding: 6, paddingTop: 20 }}>
-            <Tip>A good shortcut is worth keeping.</Tip>
-          </View>
+        ListEmptyComponent={
+          <Text style={S.body}>No matches. Try a different filter.</Text>
         }
-      />
-      <RecipeFormModal
-        visible={adding}
-        onClose={() => setAdding(false)}
-        onSubmit={async (recipe) => {
-          if (designPreview)
-            throw Error("Preview only — sign in to save recipes.");
-          await createRecipe(recipe);
-          setAdding(false);
-          await load();
-        }}
+        renderItem={({ item }) => (
+          <View style={{ flex: 1, maxWidth: "50%", padding: 6 }}>
+            <RecipeCard recipe={item} compact photos={home.photos} />
+          </View>
+        )}
       />
     </SafeAreaView>
   );

@@ -17,20 +17,24 @@ const ExpoSecureStoreAdapter = {
 };
 
 // Use dedicated fields so a legacy .env cannot silently target the retired project.
-const supabaseUrl = process.env.EXPO_PUBLIC_KITCHEN_URL
-const supabaseAnonKey=process.env.EXPO_PUBLIC_KITCHEN_PUBLISHABLE_KEY
-export const configured=Boolean(supabaseUrl&&supabaseAnonKey)
-export const supabase = createClient(supabaseUrl||"https://unconfigured.invalid", supabaseAnonKey||"disabled", {
-  auth: {
-    storage:
-      Platform.OS === "web"
-        ? typeof window !== "undefined"
-          ? AsyncStorage
-          : undefined
-        : ExpoSecureStoreAdapter,
-    flowType: "pkce",
-    autoRefreshToken: true,
-    persistSession: Platform.OS !== "web" || typeof window !== "undefined",
-    detectSessionInUrl: false,
+const supabaseUrl = process.env.EXPO_PUBLIC_KITCHEN_URL;
+const supabaseAnonKey = process.env.EXPO_PUBLIC_KITCHEN_PUBLISHABLE_KEY;
+export const configured = Boolean(supabaseUrl && supabaseAnonKey);
+export const supabase = createClient(
+  supabaseUrl || "https://unconfigured.invalid",
+  supabaseAnonKey || "disabled",
+  {
+    auth: {
+      storage:
+        Platform.OS === "web"
+          ? typeof window !== "undefined"
+            ? AsyncStorage
+            : undefined
+          : ExpoSecureStoreAdapter,
+      flowType: "pkce",
+      autoRefreshToken: true,
+      persistSession: Platform.OS !== "web" || typeof window !== "undefined",
+      detectSessionInUrl: false,
+    },
   },
-});
+);

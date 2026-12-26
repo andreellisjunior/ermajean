@@ -1,237 +1,301 @@
-import { Image } from "expo-image";
+import { useState } from "react";
+import { Text, View, Alert } from "react-native";
+import { router } from "expo-router";
+import { addDays, parseISO, format } from "date-fns";
+import { Page, Title, S, Action } from "@/components/redesign/ui";
+import { useBox } from "@/kitchen/provider";
 import {
-  designPreview,
-  previewRecipes,
-  previewImages,
-} from "@/utils/design-preview";
-import { useCallback, useState } from "react";
-import { View, Text, Pressable } from "react-native";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import {
-  Page,
-  Title,
-  S,
-  C,
-  Action,
-  Tip,
-  Status,
-} from "@/components/redesign/ui";
-import {
-  getDaysInWeek,
-  getWeekStart,
-  getWeekEnd,
-  formatDate,
-} from "@/utils/dateUtils";
-import {
-  getMealPlans,
-  addMealToPlan,
-  removeMealFromPlan,
-  MealType,
-} from "@/services/mealPlanService";
-import { RecipeSelectionModal } from "@/components/RecipeSelectionModal";
-import { useRecipes } from "@/hooks/use-kitchen";
-import { MealSlot } from "@/types/config";
+  datesFrom,
+  suggestedWeek,
+  leftovers,
+  findRecipes,
+} from "@/kitchen/household";
+import { today, Row, Chip, Input } from "@/kitchen/ui";
+import { alarms, schedule, cancel } from "@/kitchen/reminders";
+import type { Dish } from "@/kitchen/sync";
+import { balance } from "@/kitchen/kitchen";
+const shift = (s: string, n: number) =>
+  format(addDays(parseISO(s), n), "yyyy-MM-dd");
+const label = (s: string) => format(parseISO(s), "EEE, MMM d");
 export default function Plan() {
-  const { recipeId } = useLocalSearchParams<{ recipeId?: string }>();
-  const { recipes } = useRecipes();
-  const [week, setWeek] = useState(() => new Date());
-  const [slots, setSlots] = useState<MealSlot[]>([]);
-  const [selected, setSelected] = useState("");
-  const [mealType, setMealType] = useState<MealType>("Dinner");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setSlots(
-        designPreview
-          ? getDaysInWeek(week)
-              .slice(0, 3)
-              .map((day, i) => ({
-                date: formatDate(day),
-                mealType: "Dinner" as const,
-                recipeId: previewRecipes[i].id,
-                recipeName: previewRecipes[i].recipe_name,
-              }))
-          : await getMealPlans(getWeekStart(week), getWeekEnd(week)),
-      );
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [week]);
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-  async function assign(date: string, id: string) {
-    if (designPreview) {
-      setError("Preview only — sign in to save a plan.");
-      return;
-    }
-    try {
-      await addMealToPlan(date, mealType, id);
-      setSelected("");
-      await load();
-    } catch (e) {
-      setError(String(e));
-    }
+  const { home, state, owner, update, save } = useBox();
+  const [start, move] = useState(today),
+    [active, open] = useState(""),
+    [q, search] = useState("");
+  const days = datesFrom(start);
+  function assign(date: string, d?: Dish) {
+    void save((k) => ({
+      ...k,
+      plan: [...k.plan.filter((p) => p.date !== date), ...(d ? [d] : [])].sort(
+        (a, b) => a.date.localeCompare(b.date),
+      ),
+    }));
+    open("");
+    search("");
+  }
+  function fill() {
+    const ids = suggestedWeek(state.book, home);
+    const additions = days
+      .filter((date) => !state.plan.some((m) => m.date === date))
+      .slice(0, ids.length)
+      .map((date, i) => ({ id: ids[i], date }));
+    if (!additions.length)
+      return Alert.alert("No open nights or matching recipes.");
+    Alert.alert(
+      "Fill open nights?",
+      additions
+        .map(
+          (d) =>
+            label(d.date) +
+            " · " +
+            state.book.find((r) => r.id === d.id)?.recipe_name,
+        )
+        .join("\n") + "\nCheck ingredients for allergens.",
+      [
+        { text: "Cancel" },
+        {
+          text: "Add dinners",
+          onPress: () =>
+            void save((k) => ({
+              ...k,
+              plan: [
+                ...k.plan,
+                ...additions.filter(
+                  (d) => !k.plan.some((m) => m.date === d.date),
+                ),
+              ],
+            })),
+        },
+      ],
+    );
   }
   return (
     <Page>
-      <Title>This week, loosely.</Title>
-      <Text style={S.body}>Plan a few. Leave room for life.</Text>
-      {recipeId && <Text style={S.body}>Choose a day to add your recipe.</Text>}
-      <View style={[S.row, { justifyContent: "space-between" }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Previous week"
-          onPress={() =>
-            setWeek(
-              new Date(week.getFullYear(), week.getMonth(), week.getDate() - 7),
-            )
-          }
-          style={{ width: 48, height: 48, justifyContent: "center" }}
-        >
-          <Text style={S.heading}>‹</Text>
-        </Pressable>
-        <Text
-          style={[S.body, { fontWeight: "700", textAlign: "center", flex: 1 }]}
-        >
-          {getWeekStart(week).toLocaleDateString(undefined, {
-            month: "long",
-            day: "numeric",
-          })}{" "}
-          – {getWeekEnd(week).getDate()}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Next week"
-          onPress={() =>
-            setWeek(
-              new Date(week.getFullYear(), week.getMonth(), week.getDate() + 7),
-            )
-          }
-          style={{
-            width: 48,
-            height: 48,
-            alignItems: "flex-end",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={S.heading}>›</Text>
-        </Pressable>
-      </View>
-      <View style={S.row}>
-        {(["Breakfast", "Lunch", "Dinner"] as MealType[]).map((type) => (
-          <Pressable
-            accessibilityRole="radio"
-            aria-checked={mealType === type}
-            accessibilityState={{ checked: mealType === type }}
-            key={type}
-            onPress={() => setMealType(type)}
-            style={{
-              flex: 1,
-              paddingVertical: 13,
-              borderRadius: 24,
-              alignItems: "center",
-              backgroundColor: mealType === type ? C.green : C.sage,
-            }}
-          >
-            <Text
-              style={[S.small, { color: mealType === type ? C.white : C.ink }]}
-            >
-              {type}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <Status {...{ loading, error, onRetry: load }} />
-      {getDaysInWeek(week).map((day) => {
-        const date = formatDate(day);
-        const slot = slots.find(
-          (s) => s.date === date && s.mealType === mealType,
-        );
+      <Title>Dinner plans</Title>
+      <Row>
+        <Chip label="‹ Week" onPress={() => move(shift(start, -7))} />
+        <Chip label="Today" onPress={() => move(today())} />
+        <Chip label="Week ›" onPress={() => move(shift(start, 7))} />
+      </Row>
+      <Text style={S.heading}>
+        {label(start)} – {label(days[6])}
+      </Text>
+      <Action label="Suggest from my keepers" onPress={fill} />
+      <Action
+        secondary
+        label="Draft a new week"
+        onPress={() =>
+          router.push({
+            pathname: "/generate-modal",
+            params: { mode: "week", start },
+          })
+        }
+      />
+      {days.map((date) => {
+        const dish = state.plan.find((d) => d.date === date),
+          meal = state.book.find((m) => m.id === dish?.id);
         return (
-          <View key={date} style={[S.card, S.row]}>
-            <View style={{ width: 35 }}>
-              <Text style={[S.heading, { fontSize: 19 }]}>
-                {day.toLocaleDateString(undefined, { weekday: "short" })}
-              </Text>
-              <Text style={S.small}>{day.getDate()}</Text>
-            </View>
-            {designPreview &&
-              slot?.recipeId &&
-              previewImages[slot.recipeId] && (
-                <Image
-                  source={previewImages[slot.recipeId]}
-                  style={{ width: 58, height: 64, borderRadius: 12 }}
-                  contentFit="cover"
-                />
-              )}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                recipeId ? void assign(date, recipeId) : setSelected(date)
-              }
-              style={{ flex: 1, minHeight: 58, justifyContent: "center" }}
-            >
-              <Text style={[S.heading, { fontSize: 19 }]}>
-                {slot?.recipeName || "+ Leave it open"}
-              </Text>
-              <Text style={S.small}>
-                {slot ? "Tap to change dinner" : "Life happens. That’s okay."}
-              </Text>
-            </Pressable>
-            {slot && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${slot.recipeName}`}
-                style={{
-                  minHeight: 48,
-                  minWidth: 48,
-                  justifyContent: "center",
-                }}
-                onPress={async () => {
-                  try {
-                    if (designPreview) {
-                      setError("Preview only — no changes saved.");
-                      return;
-                    }
-                    await removeMealFromPlan(date, mealType);
-                    await load();
-                  } catch (e) {
-                    setError(String(e));
+          <View key={date} style={S.card}>
+            <Text style={S.small}>
+              {label(date)}
+              {date === today() ? " · TONIGHT" : ""}
+            </Text>
+            {meal && dish && (
+              <>
+                <Text
+                  style={S.heading}
+                  accessibilityRole="link"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/recipe/[id]",
+                      params: { id: meal.id },
+                    })
                   }
+                >
+                  {meal.recipe_name}
+                </Text>
+                <Batch
+                  key={JSON.stringify(dish)}
+                  dish={dish}
+                  change={(d) => assign(date, d)}
+                />
+                <Row>
+                  {alarms(owner, [dish])
+                    .filter((a) => a.date.getTime() > Date.now())
+                    .map((a) => (
+                      <Chip
+                        label={
+                          a.id.startsWith("lunch")
+                            ? "Lunch · 8 am"
+                            : "Dinner · 5 pm"
+                        }
+                        key={a.id}
+                        onPress={() =>
+                          Alert.alert(
+                            "Reminder · " + label(format(a.date, "yyyy-MM-dd")),
+                            a.body,
+                            [
+                              { text: "Cancel" },
+                              {
+                                text: "Remove",
+                                onPress: () => void cancel(a.id),
+                              },
+                              {
+                                text: "Schedule",
+                                onPress: () =>
+                                  void schedule(a.id, a.date, a.body).then(
+                                    (ok) => {
+                                      if (ok) Alert.alert("Reminder set");
+                                    },
+                                  ),
+                              },
+                            ],
+                          )
+                        }
+                      />
+                    ))}
+                </Row>
+              </>
+            )}
+            <Row>
+              <Chip
+                label={
+                  active === date ? "Close" : meal ? "Swap" : "+ Add dinner"
+                }
+                active={active === date}
+                onPress={() => {
+                  open(active === date ? "" : date);
+                  search("");
                 }}
-              >
-                <Text style={[S.small, { color: C.tomato }]}>Remove</Text>
-              </Pressable>
+              />
+              {meal && <Chip label="Clear" onPress={() => assign(date)} />}
+            </Row>
+            {active === date && (
+              <>
+                <Input label="Choose a keeper" value={q} onChange={search} />
+                {findRecipes(state.book, home, q, false)
+                  .slice(0, 15)
+                  .map((m) => (
+                    <Chip
+                      key={m.id}
+                      label={m.recipe_name}
+                      onPress={() => assign(date, { date, id: m.id })}
+                    />
+                  ))}
+              </>
             )}
           </View>
         );
       })}
-      <Tip>Make extra tonight. Tomorrow-you says thanks.</Tip>
+      <Text style={S.heading}>Leftovers</Text>
+      {leftovers(state, today()).map((l) => (
+        <View key={l.key} style={S.card}>
+          <Text style={S.body}>{l.label}</Text>
+          <Chip
+            label={home.used.includes(l.key) ? "Used · undo" : "Mark used"}
+            onPress={() =>
+              update({
+                used: home.used.includes(l.key)
+                  ? home.used.filter((v) => v !== l.key)
+                  : [...home.used, l.key],
+              })
+            }
+          />
+        </View>
+      ))}
       <Action
-        label="Build shopping list"
-        onPress={() =>
-          router.push({
-            pathname: "/(tabs)/shop",
-            params: { week: formatDate(getWeekStart(week)) },
-          })
-        }
-      />
-      <RecipeSelectionModal
-        visible={!!selected}
-        onClose={() => setSelected("")}
-        onSelect={(recipe) => void assign(selected, recipe.id)}
-        recipes={recipes}
-        date={selected}
-        mealType={mealType}
+        label="Use my leftovers"
+        onPress={() => router.push("/generate-modal?mode=leftovers")}
       />
     </Page>
+  );
+}
+function Batch({ dish, change }: { dish: Dish; change: (d: Dish) => void }) {
+  const { home } = useBox(),
+    b = dish.batch;
+  const [editing, edit] = useState(false),
+    [people, count] = useState(String(b?.portions ?? home.people)),
+    [pack, set] = useState(String(b?.packed ?? 1)),
+    [actual, record] = useState(String(b?.actual ?? "")),
+    [lunch, date] = useState(b?.lunch ?? shift(dish.date, 1));
+  return (
+    <>
+      <Chip
+        label={
+          editing
+            ? "Close"
+            : b
+              ? "Cook " +
+                (b.portions + b.packed) +
+                " · Pack " +
+                b.packed +
+                " for " +
+                label(b.lunch)
+              : "+ Plan leftovers"
+        }
+        onPress={() => edit(!editing)}
+      />
+      {b && b.actual !== null && (
+        <Text style={S.body}>
+          {b.actual} left ·{" "}
+          {balance(b) < 0 ? -balance(b) + " short" : balance(b) + " extra"}
+        </Text>
+      )}
+      {editing && (
+        <>
+          <Input
+            label="Dinner portions"
+            number
+            value={people}
+            onChange={count}
+          />
+          <Input label="Lunch portions" number value={pack} onChange={set} />
+          <Row>
+            {[1, 2, 3].map((n) => (
+              <Chip
+                key={n}
+                active={lunch === shift(dish.date, n)}
+                label={label(shift(dish.date, n))}
+                onPress={() => date(shift(dish.date, n))}
+              />
+            ))}
+          </Row>
+          <Input
+            label="Actually left after dinner (optional)"
+            number
+            value={actual}
+            onChange={record}
+          />
+          <Action
+            label="Save portions"
+            onPress={() => {
+              if (
+                ![people, pack].every((s) => /^([1-9]\d?|100)$/.test(s)) ||
+                (actual && (!/^\d+$/.test(actual) || +actual > 200))
+              )
+                return Alert.alert(
+                  "Use 1–100 portions and 0–200 actual leftovers.",
+                );
+              change({
+                ...dish,
+                batch: {
+                  portions: +people,
+                  packed: +pack,
+                  actual: actual === "" ? null : +actual,
+                  lunch,
+                },
+              });
+              edit(false);
+            }}
+          />
+          {b && (
+            <Chip
+              label="Remove lunch"
+              onPress={() => change({ id: dish.id, date: dish.date })}
+            />
+          )}
+        </>
+      )}
+    </>
   );
 }
