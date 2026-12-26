@@ -1,3 +1,4 @@
+import { priceParams } from "./price-test";
 import { useEffect, useRef } from "react";
 import { Platform, Alert } from "react-native";
 import {
@@ -76,7 +77,10 @@ function Identity({ owner }: { owner: string }) {
             });
             if (!status.billing || status.plan !== "Free") return;
             await sameUser();
-            await actions.current.registerPlacement({ placement });
+            await actions.current.registerPlacement({
+              placement,
+              params: priceParams(owner),
+            });
           },
           async restore() {
             await sameUser();
