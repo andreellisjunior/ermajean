@@ -12,7 +12,8 @@
       "appleTeamId": "NY7V8HA988",
       "associatedDomains": [
         "applinks:ermajean.com",
-        "applinks:www.ermajean.com"
+        "applinks:www.ermajean.com",
+        "applinks:ermajean.superwall.app"
       ],
       "bundleIdentifier": "com.ermajean.app"
     },
@@ -34,6 +35,21 @@
               "scheme": "https",
               "host": "ermajean.com",
               "pathPrefix": "/recipe"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "ermajean.superwall.app",
+              "pathPrefix": "/app-link"
             }
           ],
           "category": [

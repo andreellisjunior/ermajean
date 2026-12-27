@@ -98,7 +98,11 @@ export default function Profile() {
   }
   const { section } = useLocalSearchParams<{ section: string }>();
   const [pane, open] = useState(
-      section === "diet" ? "Dietary preferences" : "",
+      section === "diet"
+        ? "Dietary preferences"
+        : section === "subscription"
+          ? "Subscription"
+          : "",
     ),
     [goal, setGoal] = useState(home.proteinGoal?.toString() ?? "");
   const [name, setName] = useState("");
