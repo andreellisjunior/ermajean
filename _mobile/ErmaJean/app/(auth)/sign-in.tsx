@@ -1,8 +1,10 @@
-import { completeAuthUrl } from "@/libs/auth-callback";
+import { browserLogin, type Provider } from "@/libs/social-login";
+import { signInWithApple } from "@/libs/apple-login";
+import * as Apple from "expo-apple-authentication";
 import { Page, Title, S, C, Action, Field } from "@/components/redesign/ui";
 import { useState } from "react";
-import { View, Text, Alert, Image } from "react-native";
-import { supabase } from "@/libs/supabase";
+import { Platform, View, Text, Alert, Image } from "react-native";
+import { configured, supabase } from "@/libs/supabase";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { AuthError } from "@supabase/supabase-js";
 import * as WebBrowser from "expo-web-browser";
@@ -140,38 +142,29 @@ export default function AuthScreen() {
     }
   }
 
-  async function signInWithGoogle() {
+  const google =
+    configured && process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN === "enabled";
+  const apple =
+    configured && process.env.EXPO_PUBLIC_APPLE_SIGN_IN === "enabled";
+  async function social(provider: Provider) {
+    if (loading) return;
     setLoading(true);
     setErrorMessage("");
-
     try {
-      const redirectUrl = makeRedirectUri({
-        scheme: "ermajean",
-        path: "auth/callback",
-      });
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: redirectUrl,
-          skipBrowserRedirect: true,
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.url) {
-        const result = await WebBrowser.openAuthSessionAsync(
-          data.url,
-          redirectUrl,
+      if (
+        provider === "apple" &&
+        Platform.OS === "ios" &&
+        process.env.EXPO_PUBLIC_APPLE_NATIVE === "enabled" &&
+        (await Apple.isAvailableAsync())
+      ) {
+        await signInWithApple();
+      } else if (!(await browserLogin(provider))) return;
+      router.replace("/(tabs)");
+    } catch (err) {
+      if ((err as { code?: string })?.code !== "ERR_REQUEST_CANCELED")
+        setErrorMessage(
+          "We couldn’t finish signing you in. Try again or use email.",
         );
-        if (result.type === "success" && result.url) {
-          await completeAuthUrl(result.url);
-          router.replace("/(tabs)");
-        }
-      }
-    } catch (err: any) {
-      setErrorMessage(err.message || "Google sign in failed.");
     } finally {
       setLoading(false);
     }
@@ -215,6 +208,35 @@ export default function AuthScreen() {
           {errorMessage}
         </Text>
       )}
+      {apple &&
+        (Platform.OS === "ios" ? (
+          <Apple.AppleAuthenticationButton
+            buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={Apple.AppleAuthenticationButtonStyle.BLACK}
+            cornerRadius={14}
+            style={{ height: 52, width: "100%", opacity: loading ? 0.55 : 1 }}
+            onPress={() => void social("apple")}
+          />
+        ) : (
+          <Action
+            label="Continue with Apple"
+            disabled={loading}
+            onPress={() => void social("apple")}
+          />
+        ))}
+      {google && (
+        <Action
+          secondary
+          label="Continue with Google"
+          disabled={loading}
+          onPress={() => void social("google")}
+        />
+      )}
+      {(apple || google) && (
+        <Text style={[S.small, { textAlign: "center" }]}>
+          Or continue with email
+        </Text>
+      )}
       {!isLogin && (
         <Field
           accessibilityLabel="Full name"
@@ -256,14 +278,6 @@ export default function AuthScreen() {
         disabled={loading}
         onPress={() => void handleAuth()}
       />
-      {process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN === "enabled" && (
-        <Action
-          secondary
-          label="Continue with Google"
-          disabled={loading}
-          onPress={() => void signInWithGoogle()}
-        />
-      )}
       <Action
         secondary
         label={
