@@ -12,15 +12,16 @@
 <article><strong>Apple shows ErmaJean</strong><p>The account owner completed Apple authentication on the live domain before publication. After deployment, the session stayed synced and the Free plan refreshed. The new Apple button opened the correct branded Apple page. A second consent was not submitted.</p></article>
 <article><strong>Google shows ermajean.com</strong><p>The app name is ErmaJean in Google Cloud. Google displays the domain during testing. The published Google button completed sign-in and returned to the synced kitchen. The account showed Free after reload.</p></article>
 <h2>Mobile verification</h2>
-<p>Both providers reached their branded prompts on iOS and Android. These images show the authentication step. A completed mobile session, matching account and persistence after relaunch still need verification for each combination.</p>
+<p>Apple on the iPhone simulator and Google on the Pixel emulator both opened the synced kitchen. Each session survived a cold restart and refreshed the Free plan with no upgrade offer. Google passed again after we removed the Apple button from Android. Apple remains available on iOS and web.</p>
 <section>
-<figure><a href="apple-ios.png"><img src="apple-ios.png" alt="Apple sign-in to ErmaJean on iPhone"></a><figcaption>Apple · iOS</figcaption></figure>
-<figure><a href="google-ios.png"><img src="google-ios.png" alt="Google sign-in to ermajean.com on iPhone"></a><figcaption>Google · iOS</figcaption></figure>
-<figure><a href="apple-android.png"><img src="apple-android.png" alt="Apple sign-in to ErmaJean on Android"></a><figcaption>Apple · Android</figcaption></figure>
-<figure><a href="google-android.png"><img src="google-android.png" alt="Google sign-in to ermajean.com on Android"></a><figcaption>Google · Android</figcaption></figure>
+<figure><a href="apple-ios-plan.png"><img src="apple-ios-plan.png" alt="Apple · iOS · Free refreshed"></a><figcaption>Apple · iOS · Free refreshed</figcaption></figure>
+<figure><a href="android-options.png"><img src="android-options.png" alt="Android · Google and email"></a><figcaption>Android · Google and email</figcaption></figure>
+<figure><a href="google-android-plan.png"><img src="google-android-plan.png" alt="Google · Android · Free refreshed"></a><figcaption>Google · Android · Free refreshed</figcaption></figure>
+<figure><a href="google-ios.png"><img src="google-ios.png" alt="Google · iOS · Prompt only"></a><figcaption>Google · iOS · Prompt only</figcaption></figure>
 </section>
+<article><strong>Why the first attempts likely failed</strong><p>Both browser windows reported “State verification failed” after sitting open for about 20 minutes. The sign-in cookie lasts 10 minutes. Fresh attempts succeeded. If a prompt has been idle, close it and start again from ErmaJean.</p></article>
 <h2>Remaining checks</h2>
-<ol><li>Complete Apple and Google authentication on each mobile device. Confirm the same account, synced kitchen and entitlement after relaunch.</li>
+<ol><li>Complete Google sign-in on iOS and verify the account and plan after restarting. The sign-in screen alone does not confirm a session.</li>
 <li>Confirm Google’s consent screen branding again before switching the Google OAuth project out of testing.</li>
 <li>Renew the Apple client secret before June 27, 2027. Store the original Apple key in a secure vault.</li></ol>
 <details open><summary>Evidence and scope</summary>
@@ -38,5 +39,7 @@ npx tsc --noEmit
 npm test -- --runInBand
 npm run lint
 maestro --device "$SIM" test qa/social-login.yaml
-maestro --device emulator-5570 test qa/social-login.yaml</pre>
+maestro --device emulator-5570 test qa/social-login.yaml
+# After Google sign-in on a Free account
+maestro --device emulator-5570 test qa/session-restore.yaml</pre>
 </details></html>
