@@ -1,0 +1,21 @@
+# Run after a real provider login on a Free QA account. No credentials in this flow.
+appId: com.ermajean.app
+---
+- assertVisible: ".*Find my dinner.*"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Find my dinner.*"
+    timeout: 25000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "(?si).*Synced.*"
+- openLink: "ermajean://profile?section=subscription"
+- extendedWaitUntil:
+    visible: "(?s).*Free.*"
+    timeout: 18000
+- assertNotVisible: "Explore ErmaJean Plus"
+- tapOn: "Refresh plan"
+- assertVisible: "Plan refreshed."
