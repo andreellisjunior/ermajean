@@ -69,8 +69,8 @@ export default function AuthScreen() {
   }
 
   async function signUpWithEmail() {
-    if (password.length < 6) {
-      setErrorMessage("Password must be at least 6 characters.");
+    if (password.length < 8) {
+      setErrorMessage("Password must be at least 8 characters.");
       return;
     }
     setLoading(true);
@@ -88,7 +88,12 @@ export default function AuthScreen() {
       if (error) {
         setErrorMessage(getErrorMessage(error));
       } else if (data.user && !data.session) {
-        Alert.alert("Success!", "Check your email for verification.");
+        setPassword("");
+        setIsLogin(true);
+        Alert.alert(
+          "Check your inbox",
+          "Verify your email, then return here to sign in.",
+        );
       } else if (data.session) {
         // Auto sign-in after sign-up
         console.log("Sign up successful");
@@ -230,7 +235,7 @@ export default function AuthScreen() {
       />
       <Field
         accessibilityLabel="Password"
-        placeholder="Password"
+        placeholder={isLogin ? "Password" : "Password (8 or more characters)"}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -251,12 +256,14 @@ export default function AuthScreen() {
         disabled={loading}
         onPress={() => void handleAuth()}
       />
-      <Action
-        secondary
-        label="Continue with Google"
-        disabled={loading}
-        onPress={() => void signInWithGoogle()}
-      />
+      {process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN === "enabled" && (
+        <Action
+          secondary
+          label="Continue with Google"
+          disabled={loading}
+          onPress={() => void signInWithGoogle()}
+        />
+      )}
       <Action
         secondary
         label={
