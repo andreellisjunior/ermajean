@@ -1,0 +1,16 @@
+# Run from a signed-out local build with both social providers enabled.
+appId: com.ermajean.app
+---
+- openLink: "ermajean://sign-in"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 16000
+- assertVisible: "(?i).*continue with apple.*"
+- assertVisible: "Or continue with email"
+- takeScreenshot: sign-in
+- openLink: "ermajean://oauth-callback#error=access_denied&state=unsolicited"
+- assertVisible: "Continue with Google"
+- assertNotVisible: ".*Find my dinner.*"
