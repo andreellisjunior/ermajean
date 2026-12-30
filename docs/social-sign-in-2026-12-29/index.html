@@ -6,13 +6,19 @@
 </style>
 <header><b>ermajean<i>•</i></b><small>Sign-in checks · Dec 29, 2026</small></header>
 <h1>Apple and Google sign-in</h1>
-<p>Apple and Google both opened the same synced ErmaJean account on the web. Both sessions survived a reload. Public checkout remains off.</p>
+<p>Apple and Google both opened the same synced ErmaJean account on the web. Both sessions survived a reload.</p>
 <aside><strong>Published</strong> · Lovable deployed web commit f006548 to ermajean.com. The release includes sign-in, sign-up and account deletion for social accounts. Mobile sign-in checks below used local debug builds. Store distribution is limited to internal testing.</aside>
 <h2>Physical device testing</h2>
 <article><strong>iPhone · 1.0.0 (2)</strong><p>Apple accepted the encryption declaration and shows build 2 in beta testing. Accept the private ErmaJean Internal invitation in TestFlight with the invited Apple Account. Try Apple and Google separately. Sign out between tests. If Apple uses Hide My Email, its relay address may open a separate account.</p></article>
 <article><strong>Android · 1.0.0 (4)</strong><p><a href="https://play.google.com/apps/internaltest/4700719478791036508">Join the internal test</a> with the approved Google account. Play confirmed availability to Marcus only. Play reports three fewer supported phone models and four fewer tablet models than build 2. Review before a wider rollout. Use Google, then try email if you have a password account. Android intentionally omits Apple sign-in.</p></article>
 <p>For each provider, confirm the browser returns to your kitchen. Close the app completely and reopen it. Check the same saved recipes against the website and refresh your subscription in Settings. Try “next” in voice cooking mode and check that the microphone prompt explains why it’s needed.</p>
-<aside><strong>Checkout remains off.</strong> All 40 automated web billing tests passed, including simulated subscription changes. The earlier live checkout stopped at the card prompt. Before opening public sales, confirm automatic Plus activation through a private live checkout, refresh the same account across devices and cancel renewal.</aside>
+<h2>One purchase, three platforms</h2>
+<aside><strong>Production Stripe checkout · $0 paid</strong><p>A private checkout automatically activated Plus. After renewal was canceled, the production kitchen API returned 300 monthly recipe credits and 30 photos, up from 5 and 1 on Free. Stripe showed no further invoice.</p></aside>
+<p>The same account refreshed to Plus on both local mobile builds without another purchase. The iPhone simulator also retained the session through a restart. These checks cover web purchases, not native payments or physical device installs.</p>
+<section>
+<figure><a href="ios-paid.png"><img src="ios-paid.png" alt="iOS Plus after refresh"></a><figcaption>iOS simulator · Plus active</figcaption></figure>
+<figure><a href="android-paid.png"><img src="android-paid.png" alt="Android Plus after refresh"></a><figcaption>Android emulator · Plus active</figcaption></figure>
+</section>
 <h2>Web results</h2>
 <article><strong>Apple shows ErmaJean</strong><p>The account owner completed Apple authentication on the live domain before publication. After deployment, the session stayed synced and the Free plan refreshed. The new Apple button opened the correct branded Apple page. A second consent was not submitted.</p></article>
 <article><strong>Google shows ermajean.com</strong><p>The app name is ErmaJean in Google Cloud. Google displays the domain during testing. The published Google button completed sign-in and returned to the synced kitchen. The account showed Free after reload.</p></article>
@@ -29,7 +35,7 @@
 <ol><li>Confirm Google’s consent screen branding again before switching the Google OAuth project out of testing.</li>
 <li>Renew the Apple client secret before June 27, 2027. Store the original Apple key in a secure vault.</li></ol>
 <details open><summary>Evidence and scope</summary>
-<p>The live account controls showed no purchase offer after refreshing the Free plan. The deployed browser bundle did not enable public checkout. No payment was attempted.</p>
+<p>The social sign-in screenshots predate the checkout test. The Plus checks used a separate disposable account with no manual entitlement grant.</p>
 <p>Both web and mobile requests directed the provider to https://ermajean.com/~oauth/callback. The app returns through ermajean://oauth-callback. Both mobile platforms used system browser sessions. No private key or user session is included.</p>
 <p>Web · 157 tests passed. Mobile · 85 tests passed. Both passed TypeScript. Lint reported 13 web and 19 mobile warnings with no errors. Unit tests simulate the provider responses.</p>
 <pre>Web · main · f006548
