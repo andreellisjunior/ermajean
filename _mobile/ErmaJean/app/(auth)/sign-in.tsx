@@ -150,6 +150,7 @@ export default function AuthScreen() {
     (process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN ??
       (ermaJeanCloud ? "enabled" : "disabled")) === "enabled";
   const apple =
+    Platform.OS !== "android" &&
     configured &&
     (process.env.EXPO_PUBLIC_APPLE_SIGN_IN ??
       (ermaJeanCloud ? "enabled" : "disabled")) === "enabled";

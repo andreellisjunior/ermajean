@@ -8,7 +8,16 @@ appId: com.ermajean.app
 - extendedWaitUntil:
     visible: "Continue with Google"
     timeout: 16000
-- assertVisible: "(?i).*continue with apple.*"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "(?i).*continue with apple.*"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertNotVisible: "(?i).*continue with apple.*"
 - assertVisible: "Or continue with email"
 - takeScreenshot: sign-in
 - openLink: "ermajean://oauth-callback#error=access_denied&state=unsolicited"
