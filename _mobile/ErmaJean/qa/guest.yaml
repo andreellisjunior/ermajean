@@ -1,0 +1,31 @@
+# Start with ErmaJean open on the welcome screen or a guest tab. No device data is cleared.
+appId: com.ermajean.app
+---
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "Close"
+    optional: true
+- tapOn:
+    text: ".*get dinner handled.*"
+    optional: true
+- tapOn:
+    text: "Kitchen(,.*)?"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*Find my dinner.*"
+    timeout: 22000
+- takeScreenshot: kitchen
+- tapOn: "Recipes.*"
+- assertVisible: "The keepers."
+- takeScreenshot: recipes
+- tapOn: "Plan(,.*)?"
+- assertVisible: "This week, loosely."
+- takeScreenshot: plan
+- tapOn: "Build shopping list"
+- assertVisible: "(?s).*Check the fridge.*"
+- takeScreenshot: shop
