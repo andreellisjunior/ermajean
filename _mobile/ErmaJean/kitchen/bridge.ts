@@ -13,7 +13,7 @@ export async function request<T>(
   const local = __DEV__ && process.env.EXPO_PUBLIC_LOCAL_KITCHEN === "enabled";
   const origin = local
     ? "http://127.0.0.1:49431"
-    : "https://ermajean.lovable.app";
+    : "https://ermajean.com";
   const session =
     !local && configured && path === "local-kitchen"
       ? (await supabase.auth.getSession()).data.session
