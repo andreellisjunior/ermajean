@@ -134,7 +134,7 @@
         {
           "photosPermission": "Select a recipe screenshot or a photo of your ingredients.",
           "cameraPermission": "Photograph a recipe or ingredients for review.",
-          "microphonePermission": false
+          "microphonePermission": "Listen for cooking commands when you turn on voice controls."
         }
       ]
     ],
