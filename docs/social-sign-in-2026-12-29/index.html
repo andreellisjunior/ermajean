@@ -6,25 +6,28 @@
 </style>
 <header><b>ermajean<i>•</i></b><small>Sign-in checks · Dec 29, 2026</small></header>
 <h1>Apple and Google sign-in</h1>
-<p>Both providers are enabled in Lovable Cloud. Google opened the live web kitchen. Five sign-ins still need account authentication. Public checkout remains off.</p>
-<aside><strong>Release status</strong> · The new web buttons and deletion flow are on the web feature branch. Mobile checks used local debug builds. No App Store or Google Play upload.</aside>
-<h2>What customers see</h2>
-<article><strong>Apple shows ErmaJean</strong><p>Web, iOS and Android reached Apple’s account prompt. A real Apple Account must complete authentication before we can verify the callback and session.</p></article>
-<article><strong>Google shows ermajean.com</strong><p>The Google app name is ErmaJean. All three prompts displayed the domain. The Google project is in testing. On web, the approved account completed consent through a direct authorization link, reached a synced kitchen and retained its Free plan after reload. Both mobile prompts require Google authentication.</p></article>
+<p>Apple and Google both opened the same synced ErmaJean account on the web. Both sessions survived a reload. Public checkout remains off.</p>
+<aside><strong>Published</strong> · Lovable deployed web commit f006548 to ermajean.com. The release includes sign-in, sign-up and account deletion for social accounts. Mobile testing uses local debug builds. No store release.</aside>
+<h2>Web results</h2>
+<article><strong>Apple shows ErmaJean</strong><p>The account owner completed Apple authentication on the live domain before publication. After deployment, the session stayed synced and the Free plan refreshed. The new Apple button opened the correct branded Apple page. A second consent was not submitted.</p></article>
+<article><strong>Google shows ermajean.com</strong><p>The app name is ErmaJean in Google Cloud. Google displays the domain during testing. The published Google button completed sign-in and returned to the synced kitchen. The account showed Free after reload.</p></article>
+<h2>Mobile verification</h2>
+<p>Both providers reached their branded prompts on iOS and Android. These images show the authentication step. A completed mobile session, matching account and persistence after relaunch still need verification for each combination.</p>
 <section>
 <figure><a href="apple-ios.png"><img src="apple-ios.png" alt="Apple sign-in to ErmaJean on iPhone"></a><figcaption>Apple · iOS</figcaption></figure>
 <figure><a href="google-ios.png"><img src="google-ios.png" alt="Google sign-in to ermajean.com on iPhone"></a><figcaption>Google · iOS</figcaption></figure>
 <figure><a href="apple-android.png"><img src="apple-android.png" alt="Apple sign-in to ErmaJean on Android"></a><figcaption>Apple · Android</figcaption></figure>
 <figure><a href="google-android.png"><img src="google-android.png" alt="Google sign-in to ermajean.com on Android"></a><figcaption>Google · Android</figcaption></figure>
 </section>
-<h2>Before release</h2>
-<ol><li>Complete Apple authentication on web and both mobile providers on each device. Confirm the same account, synced kitchen and entitlement after relaunch.</li>
-<li>Verify the published buttons and Google’s production branding. Confirm that canceling returns to sign-in and leaves email available.</li>
+<h2>Remaining checks</h2>
+<ol><li>Complete Apple and Google authentication on each mobile device. Confirm the same account, synced kitchen and entitlement after relaunch.</li>
+<li>Confirm Google’s consent screen branding again before switching the Google OAuth project out of testing.</li>
 <li>Renew the Apple client secret before June 27, 2027. Store the original Apple key in a secure vault.</li></ol>
 <details open><summary>Evidence and scope</summary>
+<p>The live account controls showed no purchase offer after refreshing the Free plan. The deployed browser bundle did not enable public checkout. No payment was attempted.</p>
 <p>Both web and mobile requests directed the provider to https://ermajean.com/~oauth/callback. The app returns through ermajean://oauth-callback. Both mobile platforms used system browser sessions. No private key or user session is included.</p>
-<p>Web · 156 tests passed. Mobile · 85 tests passed. Both passed TypeScript. Lint reported 13 web and 19 mobile warnings with no errors. Unit tests simulate the provider responses.</p>
-<pre>Web · feature/social-sign-in
+<p>Web · 157 tests passed. Mobile · 85 tests passed. Both passed TypeScript. Lint reported 13 web and 19 mobile warnings with no errors. Unit tests simulate the provider responses.</p>
+<pre>Web · main · f006548
 bunx tsc --noEmit
 bun run test
 bun run lint
