@@ -9,10 +9,10 @@ jest.mock("expo-crypto", () => ({ randomUUID: () => "request-id" }));
 jest.mock("expo-file-system", () => ({}));
 jest.mock("@react-native-async-storage/async-storage", () => ({}));
 const session = supabase.auth.getSession as jest.Mock;
-const originalFetch = global.fetch;
+const originalFetch = globalThis.fetch;
 const post = jest.fn();
 beforeEach(() => {
-  global.fetch = post;
+  globalThis.fetch = post;
   post.mockResolvedValue({
     ok: true,
     status: 200,
@@ -20,7 +20,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  global.fetch = originalFetch;
+  globalThis.fetch = originalFetch;
   jest.clearAllMocks();
 });
 test("signed-in requests go directly to production without forwarding credentials on redirects", async () => {
