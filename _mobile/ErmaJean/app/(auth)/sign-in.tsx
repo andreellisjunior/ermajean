@@ -142,10 +142,17 @@ export default function AuthScreen() {
     }
   }
 
+  const ermaJeanCloud =
+    process.env.EXPO_PUBLIC_KITCHEN_URL ===
+    "https://cdvwpzcdsznxmyhyrkfz.supabase.co";
   const google =
-    configured && process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN === "enabled";
+    configured &&
+    (process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN ??
+      (ermaJeanCloud ? "enabled" : "disabled")) === "enabled";
   const apple =
-    configured && process.env.EXPO_PUBLIC_APPLE_SIGN_IN === "enabled";
+    configured &&
+    (process.env.EXPO_PUBLIC_APPLE_SIGN_IN ??
+      (ermaJeanCloud ? "enabled" : "disabled")) === "enabled";
   async function social(provider: Provider) {
     if (loading) return;
     setLoading(true);
