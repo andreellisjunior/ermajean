@@ -1,3 +1,4 @@
+import { RecipeCooking } from "@/components/redesign/RecipeCooking";
 import { Expression } from "@/components/redesign/ErmaJean";
 import { Marker, Rays } from "@/components/redesign/marks";
 import { useState, useEffect } from "react";
@@ -67,6 +68,7 @@ function Create() {
     .join("\n");
   const [notes, write] = useState(""),
     [paste, put] = useState(txt.match(/https?:\/\/\S+/)?.[0] || txt),
+    [cooking, setCooking] = useState(false),
     [busy, wait] = useState(false),
     [auto, toggle] = useState(false),
     [msg, note] = useState(""),
@@ -106,6 +108,7 @@ function Create() {
         e instanceof Error ? e.message : "Please try again.",
       );
     } finally {
+      setCooking(false);
       wait(false);
     }
   }
@@ -174,6 +177,7 @@ function Create() {
     };
   }, [weekly]);
   async function generate(alternate = false) {
+    setCooking(true);
     const week = tab === 4;
     const portion = remaining.find((v) => v.key === remnant);
     const result = await request<{
@@ -263,6 +267,12 @@ function Create() {
         : { pathname: "/recipe/[id]", params: { id: first.id } },
     );
   }
+  if (cooking)
+    return (
+      <Page key="cooking" back="Kitchen">
+        <RecipeCooking weekly={weekly} alternate={cards.length > 0} />
+      </Page>
+    );
   return (
     <Page
       back="Kitchen"
